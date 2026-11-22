@@ -2,6 +2,17 @@
 
 All notable project changes are tracked here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0] - 2026-11-22
+
+### Changed
+- Redesigned Generate with a three-step workflow, completion summary, clearer batch/template selectors, unfinished-only bulk generation, and searchable/status-filtered records.
+- Regenerating a PDF clears its previous manually reported WhatsApp status.
+
+### Added
+- Manual WhatsApp follow-up status (opened, marked sent, not sent/failed) in Generate and History. This is not verified delivery.
+- Settings full-workspace JSON backup with integrity validation, replace/merge restore choices, confirmations and transactional PGlite import; includes PDFs, assets and message notes.
+- Browser tests covering backup export, merge/replace, generated PDFs, status, checksum failure and mobile Generate/WhatsApp workflows.
+
 ## [0.4.0] - 2026-11-22
 
 ### Added

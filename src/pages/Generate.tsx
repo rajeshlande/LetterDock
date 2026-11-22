@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import JSZip from 'jszip'
 import {
   Sparkles, FileSpreadsheet, FileText, Download, Archive, Eye, Printer,
-  RotateCw, CheckCircle2, XCircle, Clock, Loader2, X, ChevronRight,
+  RotateCw, CheckCircle2, XCircle, Clock, Loader2, X, ChevronRight, Search, ArrowRight,
 } from 'lucide-react'
 import {
   listBatches, listTemplates, listRecords, markRecord, savePdf, getPdf, getLetterhead, initDb, listSignatures,
@@ -19,6 +19,7 @@ import LanguageChip from '@/components/LanguageChip'
 import clsx from '@/components/clsx'
 import { previewFont } from '@/lib/letterFont'
 import WhatsAppShare, { WhatsAppIcon } from '@/components/WhatsAppShare'
+import WhatsAppStatus from '@/components/WhatsAppStatus'
 
 type PreviewState = { record: RecordRow } | null
 
@@ -39,6 +40,8 @@ export default function Generate() {
   const [busyRow, setBusyRow] = useState<string | null>(null)
   const [preview, setPreview] = useState<PreviewState>(null)
   const [shareRecord, setShareRecord] = useState<RecordRow | null>(null)
+  const [recordQuery, setRecordQuery] = useState('')
+  const [recordFilter, setRecordFilter] = useState<'all' | 'pending' | 'generated' | 'failed'>('all')
 
   useEffect(() => {
     initDb()
@@ -79,7 +82,7 @@ export default function Generate() {
       const out = await generateLetterPdf({ template, row: rec.data, letterhead })
       await savePdf(rec.id, out.filename, out.base64)
       await markRecord(rec.id, { status: 'generated', error: null, filename: out.filename, templateId: template.id, templateName: template.name })
-      setRecords(rs => rs.map(r => r.id === rec.id ? { ...r, status: 'generated', filename: out.filename, generatedAt: new Date().toISOString(), error: null, templateId: template.id, templateName: template.name } : r))
+      setRecords(rs => rs.map(r => r.id === rec.id ? { ...r, status: 'generated', filename: out.filename, generatedAt: new Date().toISOString(), error: null, templateId: template.id, templateName: template.name, whatsappState: null } : r))
       return true
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
@@ -89,8 +92,9 @@ export default function Generate() {
     }
   }, [template, letterhead])
 
-  const generateAll = async () => {
-    const list = [...records]
+  const generateAll = async (force = false) => {
+    if (force && !window.confirm(t('generateUX.regenerateConfirm'))) return
+    const list = force ? [...records] : records.filter(r => r.status !== 'generated')
     if (list.length === 0) return
     setProgress({ done: 0, total: list.length })
     let ok = 0
@@ -142,6 +146,9 @@ export default function Generate() {
       : <span className="chip bg-amber-100 text-amber-800 border border-amber-200"><Clock size={11} /> {t('common.status.pending')}</span>
 
   const doneCount = records.filter(r => r.status === 'generated').length
+  const remaining = records.length - doneCount
+  const failedCount = records.filter(r => r.status === 'failed').length
+  const visibleRecords = records.filter(r => (recordFilter === 'all' || r.status === recordFilter) && (!recordQuery || [r.filename ?? '', ...Object.values(r.data), String(r.rowNumber)].join(' ').toLowerCase().includes(recordQuery.toLowerCase())))
   const primaryOf = (rec: RecordRow) => Object.values(rec.data)[0] || `${t('generate.row')} ${rec.rowNumber}`
   const secondaryOf = (rec: RecordRow) => {
     const vals = Object.values(rec.data)
@@ -150,16 +157,29 @@ export default function Generate() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-.035em] text-brand-950 flex items-center gap-2"><Sparkles className="text-gold-500" /> {t('generate.title')}</h1>
-        <p className="mt-1 text-sm text-slate-600">{t('generate.subtitle')}</p>
-      </div>
+      <header className="relative overflow-hidden rounded-[24px] bg-[#242242] px-5 py-6 sm:px-8 sm:py-7 text-white shadow-[0_16px_36px_rgba(36,34,66,.15)]">
+        <div className="absolute -right-12 -top-16 size-56 rounded-full border-[32px] border-white/5 pointer-events-none" />
+        <div className="relative flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+          <div><p className="text-[11px] font-bold tracking-[.18em] uppercase text-violet-200">{t('generateUX.eyebrow')}</p>
+            <h1 className="mt-2 font-sans text-2xl sm:text-[32px] font-semibold tracking-tight flex items-center gap-3"><span className="rounded-xl bg-white/10 p-2"><Sparkles size={22} className="text-[#f5d38a]" /></span>{t('generate.title')}</h1>
+            <p className="mt-2 text-sm leading-relaxed text-violet-100 max-w-xl">{t('generateUX.intro')}</p></div>
+          <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 px-4 py-3 min-w-[185px]">
+            <div className="flex-1"><p className="text-[11px] text-violet-200">{t('generateUX.completion')}</p><p className="text-xl font-bold tabular-nums">{doneCount}<span className="text-sm font-normal text-violet-200"> / {records.length}</span></p></div>
+            <div className="h-11 w-11 rounded-full grid place-items-center text-xs font-bold bg-violet-300/20 text-white">{records.length ? Math.round(doneCount / records.length * 100) : 0}%</div>
+          </div>
+        </div>
+        <div className="relative mt-5 flex flex-wrap gap-2 text-[11px] font-semibold text-violet-100">
+          <span className="rounded-full bg-white/10 px-3 py-1.5">01 · {t('generate.selectBatch')}</span><ArrowRight size={14} className="self-center opacity-50 hidden sm:block" />
+          <span className="rounded-full bg-white/10 px-3 py-1.5">02 · {t('generate.selectTemplate')}</span><ArrowRight size={14} className="self-center opacity-50 hidden sm:block" />
+          <span className="rounded-full bg-white/10 px-3 py-1.5">03 · {t('generateUX.createShare')}</span>
+        </div>
+      </header>
 
       <div className="space-y-5">
-        {/* ===== Left rail: batch + template pickers ===== */}
-        <div className="grid md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_260px] gap-4 items-start">
-          <section className="card p-4">
-            <div className="label">{t('generate.selectBatch')}</div>
+        {/* Clear batch/template choices, then one action for unfinished rows. */}
+        <div className="grid md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_280px] gap-4 items-stretch">
+          <section className="card p-5 border-t-[3px] border-t-emerald-400">
+            <div className="flex justify-between items-center mb-3"><div><span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600">{t('generateUX.stepOne')}</span><div className="font-semibold text-slate-900">{t('generate.selectBatch')}</div></div><Link to="/upload" className="text-xs font-semibold text-brand-700 hover:underline">{t('generateUX.newBatch')}</Link></div>
             {batches.length === 0 ? (
               <div className="text-sm text-slate-500 py-3">{t('generate.noBatches')} <Link className="text-brand-700 font-semibold underline" to="/upload">{t('generate.goUpload')}</Link></div>
             ) : (
@@ -168,7 +188,7 @@ export default function Generate() {
                   <button key={b.id} onClick={() => setBatchId(b.id)}
                     className={clsx(
                       'w-full flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all',
-                      b.id === batchId ? 'border-brand-700 bg-brand-50 ring-2 ring-brand-200' : 'border-slate-200 hover:border-brand-300 bg-white',
+                      b.id === batchId ? 'border-brand-500 bg-[#f5f3ff] ring-1 ring-brand-200 shadow-sm' : 'border-slate-200 hover:border-brand-300 bg-white',
                     )}>
                     <FileSpreadsheet size={18} className="text-emerald-600 shrink-0" />
                     <span className="min-w-0 flex-1">
@@ -182,8 +202,8 @@ export default function Generate() {
             )}
           </section>
 
-          <section className="card p-4">
-            <div className="label">{t('generate.selectTemplate')}</div>
+          <section className="card p-5 border-t-[3px] border-t-violet-400">
+            <div className="flex justify-between items-center mb-3"><div><span className="text-[10px] font-bold uppercase tracking-widest text-violet-600">{t('generateUX.stepTwo')}</span><div className="font-semibold text-slate-900">{t('generate.selectTemplate')}</div></div><Link to="/templates" className="text-xs font-semibold text-brand-700 hover:underline">{t('generateUX.manage')}</Link></div>
             {templates.length === 0 ? (
               <div className="text-sm text-slate-500 py-3">{t('generate.noTemplates')} <Link className="text-brand-700 font-semibold underline" to="/templates">{t('nav.templates')}</Link></div>
             ) : (
@@ -192,7 +212,7 @@ export default function Generate() {
                   <button key={tpl.id} onClick={() => setTemplateId(tpl.id)}
                     className={clsx(
                       'w-full flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all',
-                      tpl.id === templateId ? 'border-brand-700 bg-brand-50 ring-2 ring-brand-200' : 'border-slate-200 hover:border-brand-300 bg-white',
+                      tpl.id === templateId ? 'border-brand-500 bg-[#f5f3ff] ring-1 ring-brand-200 shadow-sm' : 'border-slate-200 hover:border-brand-300 bg-white',
                     )}>
                     <FileText size={18} className="text-brand-700 shrink-0" />
                     <span className="min-w-0 flex-1">
@@ -207,19 +227,20 @@ export default function Generate() {
           </section>
 
           {/* Action panel */}
-          <div className="card p-4 bg-[#f2f0ff] !border-[#e8e3ff] text-[#2d2b47]">
-            <div className="text-[10px] uppercase tracking-[0.13em] text-brand-600 font-bold">{doneCount}/{records.length}</div>
-            <div className="mt-1 text-sm font-semibold text-[#414259]">{batch?.filename ?? '—'}</div>
-            <button className="btn-gold w-full justify-center mt-3 text-sm py-2.5" onClick={generateAll} disabled={!batch || !template || records.length === 0 || progress !== null}>
+          <div className="card p-5 bg-[#f6f5ff] !border-[#e8e3ff] text-[#2d2b47] flex flex-col justify-between">
+            <div><div className="text-[10px] uppercase tracking-[0.13em] text-brand-600 font-bold">{t('generateUX.stepThree')}</div><div className="mt-2 text-[24px] font-bold tracking-tight text-brand-950">{remaining} <span className="text-sm font-medium text-slate-500">{t('generateUX.remaining')}</span></div></div>
+            <div className="text-xs text-slate-500 truncate">{batch?.filename ?? t('generate.selectBatch')}</div>
+            <button className="btn-gold w-full justify-center mt-3 text-sm py-2.5" onClick={() => generateAll()} disabled={!batch || !template || remaining === 0 || progress !== null}>
               {progress
                 ? <><Loader2 size={16} className="animate-spin" /> {t('generate.generating', { done: progress.done, total: progress.total })}</>
-                : <><Sparkles size={16} /> {t('generate.generateAll', { count: records.length })}</>}
+                : <><Sparkles size={16} /> {t('generateUX.generateRemaining', { count: remaining })}</>}
             </button>
             {progress && (
               <div className="mt-2 h-2 w-full rounded-full bg-brand-100 overflow-hidden">
                 <div className="h-full bg-brand-500 transition-all duration-200" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
               </div>
             )}
+            {doneCount > 0 && <button className="mt-2 text-xs font-semibold text-brand-700 hover:underline disabled:opacity-50" disabled={progress !== null} onClick={() => generateAll(true)}>{t('generateUX.regenerateAll')}</button>}
             <button className="btn-ghost w-full justify-center mt-2 text-xs" onClick={downloadZip} disabled={doneCount === 0 || busyRow === '__zip__'}>
               {busyRow === '__zip__' ? <Loader2 size={15} className="animate-spin" /> : <Archive size={15} />} {t('generate.zipAll')}
             </button>
@@ -229,22 +250,29 @@ export default function Generate() {
         {/* ===== Records table ===== */}
         <div className="min-w-0">
           <div className="card overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2.5 bg-slate-50">
-              <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{t('generate.records')}</div>
-              <div className="text-[11px] text-slate-500">{records.length} {t('common.rows')}</div>
+            <div className="border-b border-slate-200 px-4 py-4 sm:px-5 bg-[#fcfcff] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-base font-semibold text-slate-900">{t('generate.records')}</h2><p className="text-xs text-slate-500">{t('generateUX.recordsHint')}</p></div>
+                <span className="text-xs text-slate-500">{t('generateUX.showing', { visible: visibleRecords.length, total: records.length })}</span></div>
+              <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
+                <div className="flex flex-wrap gap-1.5">{(['all', 'pending', 'generated', 'failed'] as const).map(state =>
+                  <button key={state} type="button" aria-pressed={recordFilter === state} className={clsx('rounded-full px-3 py-1.5 text-xs font-semibold border transition-colors', recordFilter === state ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white border-slate-200 text-slate-600 hover:border-brand-300')} onClick={() => setRecordFilter(state)}>
+                    {state === 'all' ? t('generateUX.all') : t(`common.status.${state}`)} <span className="opacity-70">{state === 'all' ? records.length : state === 'generated' ? doneCount : state === 'failed' ? failedCount : records.length - doneCount - failedCount}</span>
+                  </button>)}</div>
+                <div className="relative sm:w-60"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input aria-label={t('generateUX.search')} className="input !pl-9 !py-2 text-xs" placeholder={t('generateUX.search')} value={recordQuery} onChange={e => setRecordQuery(e.target.value)} /></div>
+              </div>
             </div>
             {records.length === 0 ? (
               <div className="p-10 text-center text-sm text-slate-400">{t('generate.selectPrompt')}</div>
-            ) : (
+            ) : visibleRecords.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">{t('generateUX.noMatches')}</p> : (
               <>
                 <div className="md:hidden divide-y divide-[#ececf3]">
-                  {records.map(rec => <article key={rec.id} className="p-4 space-y-3">
+                  {visibleRecords.map(rec => <article key={rec.id} className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="text-[13px] font-semibold text-slate-800 truncate">{primaryOf(rec)}</div>
                         <div className="text-[11px] text-slate-500 truncate">#{rec.rowNumber} · {secondaryOf(rec)}</div>
                       </div>
-                      <div className="shrink-0">{statusChip(rec.status)}</div>
+                      <div className="shrink-0 flex flex-col items-end gap-1">{statusChip(rec.status)}<WhatsAppStatus state={rec.whatsappState} /></div>
                     </div>
                     <div className="text-[11px] text-slate-500 truncate" title={rec.filename ?? filenameFor(rec)}>{rec.filename ?? filenameFor(rec)}</div>
                     {rec.status === 'failed' && rec.error && <p className="text-[11px] text-red-600">{rec.error}</p>}
@@ -262,7 +290,7 @@ export default function Generate() {
                     <th className="th w-10">#</th><th className="th">{t('generate.record')}</th><th className="th hidden md:table-cell">{t('generate.file')}</th><th className="th">{t('generate.statusLabel')}</th><th className="th w-28">{t('generate.actions')}</th>
                   </tr></thead>
                   <tbody>
-                    {records.map(rec => (
+                    {visibleRecords.map(rec => (
                       <tr key={rec.id} className="bg-white hover:bg-brand-50/40">
                         <td className="td font-mono text-[11px] text-slate-500">{rec.rowNumber}</td>
                         <td className="td">
@@ -271,7 +299,7 @@ export default function Generate() {
                           {rec.status === 'failed' && rec.error && <div className="text-[10px] text-red-600 max-w-[220px] truncate" title={rec.error}>{rec.error}</div>}
                         </td>
                         <td className="td hidden md:table-cell"><span className="font-mono text-[10.5px] text-slate-600 max-w-[170px] block truncate" title={rec.filename ?? filenameFor(rec)}>{rec.filename ?? filenameFor(rec)}</span></td>
-                        <td className="td">{statusChip(rec.status)}</td>
+                        <td className="td"><div className="flex flex-wrap gap-1">{statusChip(rec.status)}<WhatsAppStatus state={rec.whatsappState} /></div></td>
                         <td className="td">
                           <div className="flex items-center gap-0.5">
                             <button className="btn-icon" title={t('generate.preview')} onClick={() => setPreview({ record: rec })}><Eye size={16} /></button>
@@ -293,7 +321,7 @@ export default function Generate() {
         </div>
       </div>
 
-      {shareRecord && templates.find(x => x.id === shareRecord.templateId) && <WhatsAppShare key={shareRecord.id} record={shareRecord} template={templates.find(x => x.id === shareRecord.templateId)!} companyName={letterhead?.companyName ?? ''} onClose={() => setShareRecord(null)} />}
+      {shareRecord && templates.find(x => x.id === shareRecord.templateId) && <WhatsAppShare key={shareRecord.id} record={shareRecord} template={templates.find(x => x.id === shareRecord.templateId)!} companyName={letterhead?.companyName ?? ''} onStatusChange={state => setRecords(rs => rs.map(r => r.id === shareRecord.id ? { ...r, whatsappState: state } : r))} onClose={() => setShareRecord(null)} />}
       {/* ===== Preview modal ===== */}
       {preview && template && letterhead && (
         <PreviewModal

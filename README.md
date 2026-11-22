@@ -34,6 +34,22 @@ Edit a template's **WhatsApp message** and choose the Excel column holding recip
 
 Run `node tests/whatsapp-db.mjs` for existing-database migration coverage; for the browser smoke test, run `VITE_BASE_PATH=/letter/ npm run build`, serve with `VITE_BASE_PATH=/letter/ npm run preview -- --host 0.0.0.0`, then `node tests/whatsapp-browser.mjs` (port 4173). The browser test mocks the OS share sheet and WhatsApp navigation; it validates the PDF payload and fallback URL but cannot verify WhatsApp's real device behavior.
 
+## Redesigned Generate workspace
+
+The Generate screen now follows three visible steps (batch, template, output), shows PDF completion, and generates **only unfinished rows** with its main button. Use the per-row Regenerate action—or the confirmed Regenerate every row action after changing templates—to deliberately replace existing PDFs. The record list has status filters and row/name search; PDF and WhatsApp actions remain available on mobile and desktop. Regenerating a PDF clears its old manual WhatsApp follow-up status.
+
+## WhatsApp follow-up status
+
+After opening a device share sheet or the download-and-chat fallback, the record shows **Share opened · unverified**. In the WhatsApp dialog you can mark it **I sent it** or **Not sent / failed**; these are **manual local notes, not delivery receipts**. The browser cannot know whether the message was actually sent, delivered, read, or whether WhatsApp attached the PDF. The status is included in backups and appears in Generate and History. Cancelled sharing does not mark it opened.
+
+## Full local backup and restore
+
+Use **Settings → Backup & restore → Download full backup** before reinstalling, moving devices, clearing site data or switching browsers. The JSON file contains all templates, Excel rows, batches, local settings, logo, signatures, PDF files, history and WhatsApp follow-up notes. It is **not encrypted**; store it privately. No data is uploaded to a server.
+
+Choose that JSON file on the destination browser. It is format- and SHA-256-integrity-checked **before any changes**, and you choose either **Replace** (wipe the current workspace and import only the backup) or **Merge** (keep local-only items; imported IDs/settings win; imported records replace their old PDFs/status too). A confirmation and acknowledgement are required. The restore runs in one PGlite transaction and flushes to browser storage before reloading. Large backups can take time and need enough browser memory/storage; import files over 250 MB are refused. Keep a separate copy of your existing workspace before replacing or merging. The backup format is versioned (`lettera-workspace`, version 1); future incompatible versions are rejected rather than silently imported.
+
+For smoke tests, build with `VITE_BASE_PATH=/letter/ npm run build`, serve with `VITE_BASE_PATH=/letter/ npm run preview -- --host 0.0.0.0`, and run `node tests/backup-browser.mjs` and `node tests/whatsapp-browser.mjs` (port 4173). Tests use a fresh browser profile and mock the OS share sheet; they cannot verify WhatsApp delivery.
+
 ## Signature images
 
 In **Settings → Signatures**, give an image a name and upload a PNG or JPEG (under 700 KB). In a template, put the cursor where it belongs and click the image in **Insert signatures**. Repeat or add other signatures anywhere in the letter. Live previews and generated PDFs include the actual image. Uploaded signatures are stored in PGlite in this browser, shared across templates. Removing a signature leaves its template reference unresolved; PDF generation will stop with a missing-signature error until you replace/remove that reference.

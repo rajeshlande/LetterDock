@@ -47,6 +47,7 @@ export interface RecordRow {
   generatedAt: string | null
   templateId: string | null
   templateName: string | null
+  whatsappState?: 'opened' | 'confirmed' | 'not_sent' | null
 }
 
 export type LetterheadAlignment = 'left' | 'center' | 'right'
@@ -65,6 +66,8 @@ export interface HistoryItem extends RecordRow {
   batchFilename: string
   batchId: string
   hasPdf: boolean
+  whatsappState: 'opened' | 'confirmed' | 'not_sent' | null
+  whatsappUpdatedAt: string | null
 }
 
 export interface Signature {

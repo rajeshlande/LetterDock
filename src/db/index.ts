@@ -52,6 +52,11 @@ CREATE TABLE IF NOT EXISTS signatures (
   data_uri TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS whatsapp_status (
+  record_id TEXT PRIMARY KEY REFERENCES records(id) ON DELETE CASCADE,
+  state TEXT NOT NULL CHECK (state IN ('opened', 'confirmed', 'not_sent')),
+  updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS generated_pdfs (
   record_id TEXT PRIMARY KEY REFERENCES records(id) ON DELETE CASCADE,
   filename TEXT NOT NULL,
@@ -116,7 +121,7 @@ const mapRecord = (r: any): RecordRow => ({
   id: r.id, batchId: r.batch_id, rowNumber: r.row_number,
   data: typeof r.data === 'string' ? JSON.parse(r.data) : r.data,
   filename: r.filename ?? null, status: r.status, error: r.error ?? null, generatedAt: r.generated_at ?? null,
-  templateId: r.template_id ?? null, templateName: r.template_name ?? null,
+  templateId: r.template_id ?? null, templateName: r.template_name ?? null, whatsappState: r.whatsapp_state ?? null,
 })
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -254,7 +259,7 @@ export async function deleteBatch(id: string): Promise<void> {
 
 export async function listRecords(batchId: string): Promise<RecordRow[]> {
   await initDb()
-  const { rows } = await db.query('SELECT * FROM records WHERE batch_id = $1 ORDER BY row_number', [batchId])
+  const { rows } = await db.query('SELECT r.*, w.state AS whatsapp_state FROM records r LEFT JOIN whatsapp_status w ON w.record_id=r.id WHERE r.batch_id = $1 ORDER BY r.row_number', [batchId])
   return rows.map(mapRecord)
 }
 
@@ -273,6 +278,7 @@ export async function markRecord(
 // ---------- generated PDFs ----------
 export async function savePdf(recordId: string, filename: string, base64: string): Promise<void> {
   await initDb()
+  await db.query('DELETE FROM whatsapp_status WHERE record_id=$1', [recordId])
   await db.query(
     `INSERT INTO generated_pdfs (record_id, filename, pdf_base64, generated_at) VALUES ($1,$2,$3,$4)
      ON CONFLICT (record_id) DO UPDATE SET filename=excluded.filename, pdf_base64=excluded.pdf_base64, generated_at=excluded.generated_at`,
@@ -288,9 +294,9 @@ export async function getPdf(recordId: string): Promise<{ filename: string; pdfB
 export async function listHistory(): Promise<HistoryItem[]> {
   await initDb()
   const { rows } = await db.query(`
-    SELECT r.*, b.filename AS batch_filename, b.id AS batch_ref,
+    SELECT r.*, w.state AS whatsapp_state, w.updated_at AS whatsapp_updated_at, b.filename AS batch_filename, b.id AS batch_ref,
       (SELECT COUNT(*)::int FROM generated_pdfs p WHERE p.record_id = r.id) AS has_pdf
-    FROM records r JOIN batches b ON b.id = r.batch_id
+    FROM records r JOIN batches b ON b.id = r.batch_id LEFT JOIN whatsapp_status w ON w.record_id = r.id
     ORDER BY COALESCE(r.generated_at, '') DESC, r.row_number ASC`)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return rows.map((r: any) => ({
@@ -298,6 +304,7 @@ export async function listHistory(): Promise<HistoryItem[]> {
     batchFilename: r.batch_filename,
     batchId: r.batch_ref,
     hasPdf: (r.has_pdf ?? 0) > 0,
+    whatsappState: r.whatsapp_state ?? null, whatsappUpdatedAt: r.whatsapp_updated_at ?? null,
   }))
 }
 
@@ -312,7 +319,21 @@ export async function stats() {
 
 export async function wipeAll(): Promise<void> {
   await initDb()
-  await db.exec('TRUNCATE generated_pdfs, records, batches, templates, settings, signatures')
+  await db.exec('TRUNCATE whatsapp_status, generated_pdfs, records, batches, templates, settings, signatures')
   readyPromise = null
   await initDb() // re-seed defaults (3 templates + letterhead) so the app is usable right after
+}
+
+// A Web Share resolution only means the OS accepted the handoff, never verified delivery.
+export type WhatsAppState = 'opened' | 'confirmed' | 'not_sent'
+export async function setWhatsAppState(recordId: string, state: WhatsAppState): Promise<void> {
+  await initDb()
+  await db.query(`INSERT INTO whatsapp_status (record_id, state, updated_at) VALUES ($1,$2,$3)
+    ON CONFLICT (record_id) DO UPDATE SET state=excluded.state, updated_at=excluded.updated_at`, [recordId, state, nowIso()])
+}
+
+export async function getWhatsAppState(recordId: string): Promise<WhatsAppState | null> {
+  await initDb()
+  const { rows } = await db.query<{ state: WhatsAppState }>('SELECT state FROM whatsapp_status WHERE record_id=$1', [recordId])
+  return rows[0]?.state ?? null
 }

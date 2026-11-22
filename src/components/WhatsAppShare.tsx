@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Download, Loader2, Share2, X } from 'lucide-react'
-import { getPdf } from '@/db'
+import { getPdf, getWhatsAppState, setWhatsAppState } from '@/db'
+import type { WhatsAppState } from '@/db'
 import type { RecordRow, Template } from '@/types'
 import { base64ToUint8, downloadBase64Pdf } from '@/lib/format'
 import { columnValue, mergeWhatsAppMessage, normalizeWhatsAppPhone, whatsappChatUrl } from '@/lib/whatsapp'
@@ -20,9 +21,10 @@ interface Props {
   template: Template
   companyName: string
   onClose: () => void
+  onStatusChange?: (state: WhatsAppState) => void
 }
 
-export default function WhatsAppShare({ record, template, companyName, onClose }: Props) {
+export default function WhatsAppShare({ record, template, companyName, onClose, onStatusChange }: Props) {
   const { t } = useTranslation()
   const toast = useToasts(s => s.push)
   const initial = useMemo(() => mergeWhatsAppMessage(template, record.data, companyName), [template, record.data, companyName])
@@ -31,6 +33,12 @@ export default function WhatsAppShare({ record, template, companyName, onClose }
   const [pdf, setPdf] = useState<{ filename: string; pdfBase64: string } | null>(null)
   const [loading, setLoading] = useState(true)
   const [sharing, setSharing] = useState(false)
+  const [status, setStatus] = useState<WhatsAppState | null>(null)
+  useEffect(() => { getWhatsAppState(record.id).then(setStatus).catch(console.error) }, [record.id])
+  const updateStatus = async (state: WhatsAppState) => {
+    try { await setWhatsAppState(record.id, state); setStatus(state); onStatusChange?.(state) }
+    catch (err) { toast('error', String(err)) }
+  }
 
   useEffect(() => {
     let active = true
@@ -55,6 +63,7 @@ export default function WhatsAppShare({ record, template, companyName, onClose }
     try {
       // The OS chooses the target app. WhatsApp may omit the text/caption on some devices.
       await navigator.share({ files: [file], text: message, title: pdf?.filename })
+      await updateStatus('opened')
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) toast('error', t('whatsapp.shareFailed'))
     } finally { setSharing(false) }
@@ -68,6 +77,7 @@ export default function WhatsAppShare({ record, template, companyName, onClose }
     const win = window.open(url, '_blank')
     if (win) win.opener = null
     else window.location.assign(url)
+    void updateStatus('opened')
   }
 
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="whatsapp-title" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
@@ -92,6 +102,14 @@ export default function WhatsAppShare({ record, template, companyName, onClose }
         <button className="btn-ghost w-full justify-center" onClick={fallback} disabled={!pdf || invalidPhone || sharing}>
           {loading ? <Loader2 size={17} className="animate-spin" /> : <Download size={17} />}{t('whatsapp.fallback')}
         </button>
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <p className="text-xs font-semibold text-slate-700">{t('whatsapp.localStatus')}: {t(`whatsapp.state.${status ?? 'none'}`)}</p>
+          <p className="mt-1 text-xs text-slate-500">{t('whatsapp.statusDisclaimer')}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button className="btn-ghost text-xs" onClick={() => updateStatus('confirmed')}>{t('whatsapp.markSent')}</button>
+            <button className="btn-ghost text-xs" onClick={() => updateStatus('not_sent')}>{t('whatsapp.markNotSent')}</button>
+          </div>
+        </div>
         {!loading && !pdf && <p className="text-sm text-red-600">{t('whatsapp.noPdf')}</p>}
         <p className="text-xs leading-relaxed text-slate-500">{canShareFile ? t('whatsapp.shareCaveat') : t('whatsapp.manualAttach')}</p>
       </div>

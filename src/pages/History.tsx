@@ -18,6 +18,7 @@ import { useToasts } from '@/store'
 import i18n from '@/i18n'
 import WhatsAppShare, { WhatsAppIcon } from '@/components/WhatsAppShare'
 import type { Template } from '@/types'
+import WhatsAppStatus from '@/components/WhatsAppStatus'
 
 export default function History() {
   const { t } = useTranslation()
@@ -198,12 +199,13 @@ export default function History() {
                     <div className="text-[13px] font-semibold text-slate-800 truncate">{item.filename ?? Object.values(item.data)[0] ?? `#${item.rowNumber}`}</div>
                     <div className="mt-0.5 text-[11px] text-slate-500 truncate">{item.batchFilename} · {formatWhen(item.generatedAt, i18n.language)}</div>
                   </div>
-                  <div className="shrink-0">{item.status === 'generated'
+                  <div className="shrink-0 flex flex-col items-end gap-1">{item.status === 'generated'
                     ? <span className="chip bg-emerald-100 text-emerald-800"><CheckCircle2 size={11} /> {t('common.status.generated')}</span>
                     : item.status === 'failed'
                       ? <span className="chip bg-red-100 text-red-700"><XCircle size={11} /> {t('common.status.failed')}</span>
                       : <span className="chip bg-amber-100 text-amber-800"><Clock size={11} /> {t('common.status.pending')}</span>}</div>
                 </div>
+                <WhatsAppStatus state={item.whatsappState} />
                 <div className="text-[11px] text-slate-500 truncate">{item.templateName ?? t('nav.templates')} · {Object.values(item.data).slice(0, 2).join(' · ')}</div>
                 <div className="grid grid-cols-3 gap-2">
                   <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" title={t('common.download')} disabled={!item.hasPdf || busy === item.id} onClick={() => download(item)}><Download size={15} className="shrink-0" />{t('common.download')}</button>
@@ -236,11 +238,11 @@ export default function History() {
                     </td>
                     <td className="td text-[11px] text-slate-500 max-w-[140px] truncate">{Object.values(item.data).slice(0, 2).join(' · ')}</td>
                     <td className="td hidden md:table-cell text-[11px] text-slate-500 max-w-[150px] truncate">{item.templateName ?? '—'}</td>
-                    <td className="td">{item.status === 'generated'
+                    <td className="td"><div className="flex flex-wrap gap-1">{item.status === 'generated'
                       ? <span className="chip bg-emerald-100 text-emerald-800 border border-emerald-200"><CheckCircle2 size={11} /> {t('common.status.generated')}</span>
                       : item.status === 'failed'
                         ? <span className="chip bg-red-100 text-red-700 border border-red-200" title={item.error ?? ''}><XCircle size={11} /> {t('common.status.failed')}</span>
-                        : <span className="chip bg-amber-100 text-amber-800 border border-amber-200"><Clock size={11} /> {t('common.status.pending')}</span>}
+                        : <span className="chip bg-amber-100 text-amber-800 border border-amber-200"><Clock size={11} /> {t('common.status.pending')}</span>}<WhatsAppStatus state={item.whatsappState} /></div>
                     </td>
                     <td className="td">
                       <div className="flex items-center gap-0.5">
@@ -260,7 +262,7 @@ export default function History() {
           </>
         )}
       </div>
-      {share && <WhatsAppShare key={share.record.id} record={share.record} template={share.template} companyName={share.companyName} onClose={() => setShare(null)} />}
+      {share && <WhatsAppShare key={share.record.id} record={share.record} template={share.template} companyName={share.companyName} onStatusChange={state => setItems(items => items.map(i => i.id === share.record.id ? { ...i, whatsappState: state } : i))} onClose={() => setShare(null)} />}
     </div>
   )
 }

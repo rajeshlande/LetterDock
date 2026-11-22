@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { chromium } from 'playwright'
+
+const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
+const ctx = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block', viewport: { width: 390, height: 844 } })
+const page = await ctx.newPage()
+const errors = []
+page.on('pageerror', e => errors.push(e.message))
+page.on('dialog', d => d.accept())
+const base = 'http://127.0.0.1:4173/letter/#/'
+await page.goto(base + 'upload')
+await page.getByRole('button', { name: /demo/i }).click({ timeout: 120000 })
+await page.waitForURL(/#\/generate/, { timeout: 120000 })
+await page.getByRole('button', { name: /Generate remaining/i }).click({ timeout: 120000 })
+await page.getByRole('button', { name: 'WhatsApp' }).first().waitFor({ timeout: 120000 })
+await page.getByRole('button', { name: 'WhatsApp' }).first().click()
+await page.getByRole('button', { name: 'I sent it' }).click()
+await page.getByText('Marked sent by you · unverified').first().waitFor()
+await page.goto(base + 'settings')
+const choose = page.locator('input[type=file][accept*=json]')
+await choose.waitFor({ state: 'attached', timeout: 120000 })
+// First export and verify a full structured snapshot.
+const save = async () => {
+  const dl = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download full backup' }).click()
+  return JSON.parse(readFileSync(await (await dl).path(), 'utf8'))
+}
+const backup = await save()
+assert.equal(backup.format, 'lettera-workspace')
+assert.ok(backup.data.templates.length >= 3)
+assert.equal(backup.data.batches.length, 1)
+assert.equal(backup.data.records.length, 6)
+assert.ok(backup.data.generated_pdfs.length > 0)
+assert.equal(backup.data.whatsapp_status.length, 1)
+const input = page.locator('input[type=file][accept*=json]')
+const file = { name: 'workspace.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) }
+// Add another batch, then merge old backup: no duplicate rows or lost current-only batch.
+await page.goto(base + 'upload')
+await page.getByRole('button', { name: /demo/i }).click({ timeout: 120000 })
+await page.waitForURL(/#\/generate/, { timeout: 120000 })
+await page.goto(base + 'history')
+await page.getByRole('button', { name: 'WhatsApp' }).first().click({ timeout: 120000 })
+await page.getByRole('button', { name: 'Not sent / failed' }).click()
+await page.getByText('Not sent / failed · reported').first().waitFor()
+await page.goto(base + 'settings')
+await input.setInputFiles(file)
+await page.getByText('Valid backup ready to restore').waitFor({ timeout: 120000 })
+await page.getByRole('radio', { name: /Merge into current workspace/ }).check()
+await page.getByRole('checkbox', { name: /I understand this changes data/ }).check()
+await Promise.all([page.waitForEvent('load', { timeout: 120000 }), page.getByRole('button', { name: 'Restore workspace' }).click()])
+await page.getByRole('button', { name: 'Download full backup' }).waitFor({ timeout: 120000 })
+const merged = await save()
+assert.equal(merged.data.batches.length, 2)
+assert.equal(merged.data.records.length, 12)
+assert.deepEqual(merged.data.whatsapp_status, backup.data.whatsapp_status)
+// Replace must remove current-only batch while preserving all backed-up rows and settings.
+await input.setInputFiles(file)
+await page.getByText('Valid backup ready to restore').waitFor()
+await page.getByRole('radio', { name: /Replace current workspace/ }).check()
+await page.getByRole('checkbox', { name: /I understand this changes data/ }).check()
+await Promise.all([page.waitForEvent('load', { timeout: 120000 }), page.getByRole('button', { name: 'Restore workspace' }).click()])
+await page.getByRole('button', { name: 'Download full backup' }).waitFor({ timeout: 120000 })
+const replaced = await save()
+assert.equal(replaced.data.batches.length, 1)
+assert.equal(replaced.data.records.length, 6)
+assert.equal(replaced.data.generated_pdfs.length, backup.data.generated_pdfs.length)
+assert.deepEqual(replaced.data.whatsapp_status, backup.data.whatsapp_status)
+assert.deepEqual(replaced.data.settings, backup.data.settings)
+// Bad checksum is rejected before any data changes.
+const bad = structuredClone(backup)
+bad.data.batches[0].filename = 'tampered'
+await input.setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bad)) })
+assert.equal(await page.getByText('Valid backup ready to restore').count(), 0)
+assert.deepEqual(errors, [])
+console.log('Backup export, checksum rejection, merge, replace, reload: PASS')
+await browser.close()

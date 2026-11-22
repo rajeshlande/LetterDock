@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Settings as SettingsIcon, Building2, Phone, Mail, Globe2, Image as ImageIcon,
-  Trash2, Save, Loader2, ShieldAlert, Info, PenLine, AlignLeft, AlignCenter, AlignRight, Smartphone, Download,
+  Trash2, Save, Loader2, ShieldAlert, Info, PenLine, AlignLeft, AlignCenter, AlignRight, Smartphone, Download, UploadCloud, DatabaseBackup, FileCheck2,
 } from 'lucide-react'
 import i18n from '@/i18n'
 import { getSettings, setSettings, wipeAll, listSignatures, addSignature, deleteSignature } from '@/db'
@@ -10,6 +10,8 @@ import { useToasts } from '@/store'
 import clsx from '@/components/clsx'
 import type { Signature, LetterheadAlignment } from '@/types'
 import { canInstall, promptInstall, subscribeInstall } from '@/lib/install'
+import { downloadBackup, exportBackup, parseBackup, restoreBackup } from '@/lib/backup'
+import type { BackupFile, RestoreMode } from '@/lib/backup'
 
 export default function SettingsPage() {
   const { t } = useTranslation()
@@ -25,6 +27,10 @@ export default function SettingsPage() {
   const [signatures, setSignatures] = useState<Signature[]>([])
   const [signatureName, setSignatureName] = useState('')
   const [uploadingSignature, setUploadingSignature] = useState(false)
+  const [backupBusy, setBackupBusy] = useState(false)
+  const [restoreFile, setRestoreFile] = useState<BackupFile | null>(null)
+  const [restoreMode, setRestoreMode] = useState<RestoreMode>('replace')
+  const [restoreConfirmed, setRestoreConfirmed] = useState(false)
 
   useEffect(() => {
     listSignatures().then(setSignatures).catch(e => toast('error', String(e)))
@@ -94,6 +100,33 @@ export default function SettingsPage() {
     } finally {
       setSaving(false)
     }
+  }
+
+  const createBackup = async () => {
+    setBackupBusy(true)
+    try { downloadBackup(await exportBackup()); toast('success', t('backup.exported')) }
+    catch (err) { toast('error', String(err)) }
+    finally { setBackupBusy(false) }
+  }
+
+  const pickBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    setRestoreFile(null); setRestoreConfirmed(false)
+    if (!file) return
+    if (file.size > 250 * 1024 * 1024) { toast('error', t('backup.tooLarge')); return }
+    setBackupBusy(true)
+    try { setRestoreFile(await parseBackup(await file.text())) }
+    catch (err) { toast('error', `${t('backup.invalid')}: ${String(err)}`) }
+    finally { setBackupBusy(false) }
+  }
+
+  const applyRestore = async () => {
+    if (!restoreFile || !restoreConfirmed) return
+    if (!window.confirm(t(restoreMode === 'replace' ? 'backup.replaceConfirm' : 'backup.mergeConfirm'))) return
+    setBackupBusy(true)
+    try { await restoreBackup(restoreFile, restoreMode); window.location.reload() }
+    catch (err) { toast('error', String(err)); setBackupBusy(false) }
   }
 
   const wipe = async () => {
@@ -227,6 +260,39 @@ export default function SettingsPage() {
         <p className="mt-1.5 text-sm text-slate-600">{t('settings.installHint')}</p>
         {installAvailable && <button type="button" className="btn-primary mt-4" onClick={() => promptInstall().catch(e => toast('error', String(e)))}><Download size={16} /> {t('settings.installNow')}</button>}
         <p className="mt-2 text-xs text-slate-500">{t('settings.installIOS')}</p>
+      </section>
+
+      {/* Portable, local-first full workspace backup and restore. */}
+      <section className="card p-5 sm:p-6 border-brand-200">
+        <div className="flex items-center gap-3"><div className="rounded-xl bg-brand-50 p-2.5 text-brand-700"><DatabaseBackup size={21} /></div>
+          <div><h2 className="font-bold text-brand-900">{t('backup.title')}</h2><p className="text-xs text-slate-500">{t('backup.subtitle')}</p></div></div>
+        <p className="mt-4 text-sm text-slate-600">{t('backup.detail')}</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <p className="text-sm font-semibold text-slate-800">{t('backup.exportTitle')}</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">{t('backup.exportHint')}</p>
+            <button type="button" className="btn-primary mt-4 w-full justify-center" disabled={backupBusy} onClick={createBackup}><Download size={16} /> {t('backup.export')}</button>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <p className="text-sm font-semibold text-slate-800">{t('backup.restoreTitle')}</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">{t('backup.restoreHint')}</p>
+            <label className="btn-ghost mt-4 w-full justify-center cursor-pointer"><UploadCloud size={16} /> {t('backup.chooseFile')}
+              <input type="file" accept=".json,application/json" className="sr-only" onChange={pickBackup} disabled={backupBusy} aria-label={t('backup.chooseFile')} />
+            </label>
+          </div>
+        </div>
+        {backupBusy && <p role="status" className="mt-3 text-sm text-brand-700 flex gap-2 items-center"><Loader2 size={16} className="animate-spin" />{t('backup.working')}</p>}
+        {restoreFile && <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3">
+          <div className="flex gap-2 text-amber-900"><FileCheck2 size={18} className="shrink-0" /><div><p className="text-sm font-semibold">{t('backup.validated')}</p>
+            <p className="text-xs">{new Date(restoreFile.exportedAt).toLocaleString()} · {t('backup.summary', { templates: restoreFile.data.templates.length, batches: restoreFile.data.batches.length, records: restoreFile.data.records.length, pdfs: restoreFile.data.generated_pdfs.length })}</p></div></div>
+          <fieldset className="space-y-2"><legend className="label">{t('backup.mode')}</legend>
+            {(['replace', 'merge'] as const).map(mode => <label key={mode} className="flex gap-2 rounded-lg bg-white border border-amber-200 p-3 cursor-pointer text-sm">
+              <input type="radio" name="restore-mode" className="accent-brand-700 mt-1" checked={restoreMode === mode} onChange={() => { setRestoreMode(mode); setRestoreConfirmed(false) }} />
+              <span><strong className="block text-slate-900">{t(`backup.${mode}`)}</strong><span className="text-xs text-slate-600">{t(`backup.${mode}Hint`)}</span></span>
+            </label>)}</fieldset>
+          <label className="flex gap-2 items-start text-xs text-amber-950"><input type="checkbox" className="mt-0.5 accent-brand-700" checked={restoreConfirmed} onChange={e => setRestoreConfirmed(e.target.checked)} />{t('backup.acknowledge')}</label>
+          <button type="button" className={restoreMode === 'replace' ? 'btn-danger w-full justify-center' : 'btn-primary w-full justify-center'} disabled={!restoreConfirmed || backupBusy} onClick={applyRestore}>{t('backup.restoreAction')}</button>
+        </div>}
       </section>
 
       {/* Storage note + danger zone */}
