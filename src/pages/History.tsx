@@ -208,11 +208,11 @@ export default function History() {
                 <WhatsAppStatus state={item.whatsappState} />
                 <div className="text-[11px] text-slate-500 truncate">{item.templateName ?? t('nav.templates')} · {Object.values(item.data).slice(0, 2).join(' · ')}</div>
                 <div className="grid grid-cols-3 gap-2">
-                  <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" title={t('common.download')} disabled={!item.hasPdf || busy === item.id} onClick={() => download(item)}><Download size={15} className="shrink-0" />{t('common.download')}</button>
-                  <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" onClick={() => printItem(item)}><Printer size={15} className="shrink-0" />{t('history.print')}</button>
+                  <button className="btn-raised !px-1.5 !py-2.5 justify-center text-[11px]" title={t('common.download')} disabled={!item.hasPdf || busy === item.id} onClick={() => download(item)}><Download size={15} className="shrink-0" />{t('common.download')}</button>
+                  <button className="btn-smooth !px-1.5 !py-2.5 justify-center text-[11px]" onClick={() => printItem(item)}><Printer size={15} className="shrink-0" />{t('history.print')}</button>
                   <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" disabled={busy === item.id} onClick={() => regenerate(item)}><RotateCw size={15} className="shrink-0" />{t('generate.regenerate')}</button>
                 </div>
-                {item.hasPdf && item.templateId && <button className="btn-ghost w-full justify-center text-xs" disabled={shareBusy === item.id} onClick={() => openShare(item)}><WhatsAppIcon size={17} />{t('whatsapp.action')}</button>}
+                {item.hasPdf && item.templateId && <button className="btn-positive-ghost w-full justify-center text-xs" disabled={shareBusy === item.id} onClick={() => openShare(item)}><WhatsAppIcon size={17} />{t('whatsapp.action')}</button>}
               </article>)}
             </div>
             <div className="hidden md:block overflow-auto max-h-[68vh]">

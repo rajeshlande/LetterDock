@@ -276,7 +276,7 @@ export default function SettingsPage() {
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-sm font-semibold text-slate-800">{t('backup.restoreTitle')}</p>
             <p className="mt-1 text-xs leading-relaxed text-slate-500">{t('backup.restoreHint')}</p>
-            <label className="btn-ghost mt-4 w-full justify-center cursor-pointer"><UploadCloud size={16} /> {t('backup.chooseFile')}
+            <label className="btn-raised mt-4 w-full justify-center cursor-pointer"><UploadCloud size={16} /> {t('backup.chooseFile')}
               <input type="file" accept=".json,application/json" className="sr-only" onChange={pickBackup} disabled={backupBusy} aria-label={t('backup.chooseFile')} />
             </label>
           </div>

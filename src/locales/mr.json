@@ -197,7 +197,12 @@
     "navigation": "नॅव्हिगेशन",
     "search": "पत्रे शोधा…",
     "newBatch": "नवीन संच",
-    "mobileUpload": "अपलोड"
+    "mobileUpload": "अपलोड",
+    "sidebarTheme": "बाजूच्या मेनूचे स्वरूप",
+    "light": "उजळ",
+    "dark": "गडद",
+    "collapseMenu": "मेनू आकुंचित करा",
+    "expandMenu": "मेनू विस्तारित करा"
   },
   "whatsapp": {
     "settings": "WhatsApp संदेश",

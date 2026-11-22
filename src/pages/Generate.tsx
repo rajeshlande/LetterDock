@@ -241,7 +241,7 @@ export default function Generate() {
               </div>
             )}
             {doneCount > 0 && <button className="mt-2 text-xs font-semibold text-brand-700 hover:underline disabled:opacity-50" disabled={progress !== null} onClick={() => generateAll(true)}>{t('generateUX.regenerateAll')}</button>}
-            <button className="btn-ghost w-full justify-center mt-2 text-xs" onClick={downloadZip} disabled={doneCount === 0 || busyRow === '__zip__'}>
+            <button className="btn-raised w-full justify-center mt-2 text-xs" onClick={downloadZip} disabled={doneCount === 0 || busyRow === '__zip__'}>
               {busyRow === '__zip__' ? <Loader2 size={15} className="animate-spin" /> : <Archive size={15} />} {t('generate.zipAll')}
             </button>
           </div>
@@ -277,11 +277,11 @@ export default function Generate() {
                     <div className="text-[11px] text-slate-500 truncate" title={rec.filename ?? filenameFor(rec)}>{rec.filename ?? filenameFor(rec)}</div>
                     {rec.status === 'failed' && rec.error && <p className="text-[11px] text-red-600">{rec.error}</p>}
                     <div className="grid grid-cols-3 gap-2">
-                      <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" onClick={() => setPreview({ record: rec })}><Eye size={15} className="shrink-0" />{t('generate.preview')}</button>
-                      <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" disabled={busyRow === rec.id} onClick={() => downloadRec(rec)}>{busyRow === rec.id ? <Loader2 size={15} className="animate-spin shrink-0" /> : <Download size={15} className="shrink-0" />}{t('common.download')}</button>
+                      <button className="btn-smooth !px-1.5 !py-2.5 justify-center text-[11px]" onClick={() => setPreview({ record: rec })}><Eye size={15} className="shrink-0" />{t('generate.preview')}</button>
+                      <button className="btn-raised !px-1.5 !py-2.5 justify-center text-[11px]" disabled={busyRow === rec.id} onClick={() => downloadRec(rec)}>{busyRow === rec.id ? <Loader2 size={15} className="animate-spin shrink-0" /> : <Download size={15} className="shrink-0" />}{t('common.download')}</button>
                       <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" disabled={busyRow === rec.id} onClick={async () => { setBusyRow(rec.id); await generateOne(rec); setBusyRow(null) }}><RotateCw size={15} className="shrink-0" />{t('generate.regenerate')}</button>
                     </div>
-                    {rec.status === 'generated' && rec.templateId && templates.some(x => x.id === rec.templateId) && <button className="btn-ghost w-full justify-center text-xs" onClick={() => setShareRecord(rec)}><WhatsAppIcon size={17} />{t('whatsapp.action')}</button>}
+                    {rec.status === 'generated' && rec.templateId && templates.some(x => x.id === rec.templateId) && <button className="btn-positive-ghost w-full justify-center text-xs" onClick={() => setShareRecord(rec)}><WhatsAppIcon size={17} />{t('whatsapp.action')}</button>}
                   </article>)}
                 </div>
                 <div className="hidden md:block overflow-auto max-h-[62vh]">

@@ -197,7 +197,12 @@
     "navigation": "Navigation",
     "search": "Search letters…",
     "newBatch": "New batch",
-    "mobileUpload": "Upload"
+    "mobileUpload": "Upload",
+    "sidebarTheme": "Sidebar appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "collapseMenu": "Collapse menu",
+    "expandMenu": "Expand menu"
   },
   "whatsapp": {
     "settings": "WhatsApp message",

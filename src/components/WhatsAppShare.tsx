@@ -9,11 +9,8 @@ import { columnValue, mergeWhatsAppMessage, normalizeWhatsAppPhone, whatsappChat
 import { useToasts } from '@/store'
 
 export function WhatsAppIcon({ size = 18 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-    <circle cx="16" cy="16" r="15" fill="#25D366" />
-    <path d="M16 6.5a9.3 9.3 0 0 0-8 14.1L6.6 26l5.5-1.4A9.3 9.3 0 1 0 16 6.5Z" fill="none" stroke="white" strokeWidth="1.8" strokeLinejoin="round" />
-    <path d="M11.9 11.4c-.3-.7-.7-.7-1-.7-.3 0-.7.1-1 .5-.4.4-1.3 1.3-1.3 3.1 0 1.9 1.4 3.6 1.6 3.9.2.2 2.7 4.3 6.6 5.9 3.2 1.3 3.9 1 4.6.9.7-.2 2.2-1.1 2.5-2.2.3-1.1.3-2 .2-2.2-.1-.2-.4-.3-.8-.5l-2.2-1c-.4-.1-.6-.2-.8.2l-1 1.2c-.2.3-.4.3-.8.1-.4-.2-1.5-.6-2.8-1.8-1-1-1.7-2.1-1.9-2.5-.2-.3 0-.5.2-.7l.6-.7.4-.6c.1-.2.1-.5 0-.7l-1-2.4Z" fill="white" transform="translate(2.4 0) scale(.83)" />
-  </svg>
+  // Exact SVG Repo logo artwork, served locally under the Vite base path for offline use.
+  return <img src={`${import.meta.env.BASE_URL}whatsapp-color.svg`} width={size} height={size} alt="" aria-hidden="true" className="shrink-0 object-contain" />
 }
 
 interface Props {
@@ -96,7 +93,7 @@ export default function WhatsAppShare({ record, template, companyName, onClose, 
           <textarea id="wa-message" className="input min-h-[130px] whitespace-pre-wrap" value={message} onChange={e => setMessage(e.target.value)} rows={5} /></div>
       </div>
       <div className="mt-5 space-y-2">
-        {canShareFile && <button className="btn-primary w-full justify-center !bg-[#16a34a] hover:!bg-[#15803d]" onClick={shareFile} disabled={sharing}>
+        {canShareFile && <button className="btn-success w-full justify-center" onClick={shareFile} disabled={sharing}>
           {sharing ? <Loader2 size={17} className="animate-spin" /> : <Share2 size={17} />}{t('whatsapp.shareFile')}
         </button>}
         <button className="btn-ghost w-full justify-center" onClick={fallback} disabled={!pdf || invalidPhone || sharing}>

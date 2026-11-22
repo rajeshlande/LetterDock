@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import {
   LayoutDashboard, FileSpreadsheet, FileText, Sparkles, History, Settings,
   Globe2, CheckCircle2, AlertCircle, Info, X, FileStack, Search, Plus, PanelLeft,
+  Sun, Moon, ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import i18n from '@/i18n'
 import { useToasts } from '@/store'
@@ -62,11 +63,15 @@ function Toasts() {
   )
 }
 
-function SidebarLink({ to, icon: Icon, label, end = false }: { to: string; icon: typeof FileText; label: string; end?: boolean }) {
-  return <NavLink to={to} end={end} className={({ isActive }) => clsx(
-    'flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand-400',
-    isActive ? 'bg-[#efedff] text-brand-700 font-semibold' : 'text-[#4b5060] hover:bg-[#f6f6fb] hover:text-[#29243e]',
-  )}><Icon size={17} strokeWidth={1.85} className="shrink-0" /><span>{label}</span></NavLink>
+function SidebarLink({ to, icon: Icon, label, end = false, collapsed, dark }: {
+  to: string; icon: typeof FileText; label: string; end?: boolean; collapsed: boolean; dark: boolean
+}) {
+  return <NavLink to={to} end={end} title={collapsed ? label : undefined} aria-label={collapsed ? label : undefined} className={({ isActive }) => clsx(
+    'relative flex items-center gap-3 rounded-[10px] min-h-[42px] px-3 py-2.5 text-[13px] font-medium transition-all focus-visible:ring-2 focus-visible:ring-[#6eaaff]',
+    collapsed && 'justify-center !px-2',
+    isActive ? dark ? 'bg-white/15 text-white font-semibold shadow-[inset_3px_0_0_#4c92ff]' : 'bg-[#e8f0ff] text-[#256bd2] font-semibold shadow-[inset_3px_0_0_#3479ed]'
+      : dark ? 'text-[#e0e3ed] hover:bg-white/10 hover:text-white' : 'text-[#4b5060] hover:bg-[#f2f6ff] hover:text-[#215bb5]',
+  )}><Icon size={19} strokeWidth={1.9} className="shrink-0" /><span className={collapsed ? 'sr-only' : 'truncate'}>{label}</span></NavLink>
 }
 
 export default function Layout() {
@@ -74,17 +79,24 @@ export default function Layout() {
   const location = useLocation()
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
+  const [sidebarReady, setSidebarReady] = useState(false)
+  const [sidebarDark, setSidebarDark] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const setTheme = (dark: boolean) => { setSidebarDark(dark); setSettings({ sidebar_theme: dark ? 'dark' : 'light' }).catch(console.error) }
+  const setCollapsed = (value: boolean) => { setSidebarCollapsed(value); setSettings({ sidebar_collapsed: value ? 'true' : 'false' }).catch(console.error) }
   const current = ALL_NAV.find(item => item.to === location.pathname) ??
     (location.pathname.startsWith('/templates') ? WORKSPACE[0] : MAIN[0])
 
   useEffect(() => {
     getSettings().then(s => {
+      setSidebarDark(s.sidebar_theme === 'dark')
+      setSidebarCollapsed(s.sidebar_collapsed === 'true')
       const lng = s.ui_language
       if (lng && lng !== i18n.language && ['en', 'mr', 'hi'].includes(lng)) {
         i18n.changeLanguage(lng)
         document.documentElement.lang = lng
       }
-    }).catch(() => {})
+    }).catch(() => {}).finally(() => setSidebarReady(true))
   }, [])
 
   const onSearch = (e: React.FormEvent) => {
@@ -95,27 +107,36 @@ export default function Layout() {
   return (
     <div className="min-h-screen bg-[#dfe4ff] p-0 md:p-5 xl:p-8">
       <div className="mx-auto max-w-[1536px] min-h-screen md:min-h-[calc(100vh-40px)] xl:min-h-[calc(100vh-64px)] overflow-hidden bg-[#fbfbfe] md:rounded-[26px] border border-white/80 shadow-[0_22px_68px_rgba(54,48,145,.13)] lg:flex">
-        {/* Reference-inspired light sidebar */}
-        <aside className="hidden lg:flex w-[220px] xl:w-[236px] shrink-0 flex-col bg-white border-r border-[#ececf4]">
-          <Link to="/" className="flex items-center gap-2.5 px-5 py-6 focus-visible:ring-2 focus-visible:ring-brand-500">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-brand-600 text-white shadow-[0_5px_13px_rgba(96,75,255,.22)]"><FileStack size={20} strokeWidth={2.2} /></span>
-            <span className="font-sans text-[20px] font-semibold tracking-[-.04em] text-[#1f2030]">Lettera <span className="text-brand-600">Bulk</span></span>
-          </Link>
-          <div className="mx-3 mb-5 flex items-center justify-between rounded-xl border border-[#e9e9f0] bg-[#fafaff] px-3 py-2.5 text-[12px] font-semibold text-[#4c5061]">
-            <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-emerald-400" /> {t('shell.localWorkspace')}</span><PanelLeft size={14} className="text-slate-400" />
+        {/* Desktop only: reference-inspired expanded/compact light or charcoal menu.
+            Mobile keeps its existing thumb-reachable bottom navigation. */}
+        <aside data-testid="desktop-sidebar" data-theme={sidebarDark ? 'dark' : 'light'} data-collapsed={sidebarCollapsed} data-ready={sidebarReady}
+          className={clsx('hidden lg:flex shrink-0 flex-col border-r transition-[width,background-color] duration-200', sidebarCollapsed ? 'w-[78px]' : 'w-[236px]', sidebarDark ? 'bg-[#353944] border-[#4b505c] text-white' : 'bg-white border-[#ececf4] text-[#24293a]')}>
+          <div className={clsx('flex items-center gap-2.5 py-5', sidebarCollapsed ? 'justify-center px-2' : 'px-5')}>
+            <Link to="/" title={sidebarCollapsed ? 'Lettera Bulk' : undefined} aria-label="Lettera Bulk" className="flex min-w-0 items-center gap-2.5 focus-visible:ring-2 focus-visible:ring-[#6eaaff]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#3479ed] text-white shadow-[0_5px_13px_rgba(52,121,237,.25)]"><FileStack size={20} strokeWidth={2.2} /></span>
+              {!sidebarCollapsed && <span className={clsx('font-sans text-[19px] font-semibold tracking-[-.04em] whitespace-nowrap', sidebarDark ? 'text-white' : 'text-[#1f2030]')}>Lettera <span className={sidebarDark ? 'text-[#83b7ff]' : 'text-[#3479ed]'}>Bulk</span></span>}
+            </Link>
           </div>
-          <nav className="flex-1 overflow-y-auto px-3 pb-5" aria-label={t('shell.navigation')}>
-            <div className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[.13em] text-[#a1a4b1]">{t('shell.main')}</div>
-            <div className="space-y-1">{MAIN.map(item => <SidebarLink key={item.key} to={item.to} icon={item.icon} label={t(`nav.${item.key}`)} end={'end' in item} />)}</div>
-            <div className="px-3 pb-2 pt-7 text-[10px] font-semibold uppercase tracking-[.13em] text-[#a1a4b1]">{t('shell.workspace')}</div>
-            <div className="space-y-1">{WORKSPACE.map(item => <SidebarLink key={item.key} to={item.to} icon={item.icon} label={t(`nav.${item.key}`)} />)}</div>
+          <div className={clsx('mx-3 mb-4 flex items-center rounded-xl border px-3 py-2.5 text-[11px] font-semibold', sidebarCollapsed && 'justify-center !px-1', sidebarDark ? 'bg-white/10 border-white/10 text-[#e5e8f2]' : 'bg-[#f7f9ff] border-[#e9edf6] text-[#4c5061]')}>
+            <span title={t('shell.localWorkspace')} className="flex items-center gap-2 min-w-0"><span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" /> {!sidebarCollapsed && <span className="truncate">{t('shell.localWorkspace')}</span>}</span>
+          </div>
+          <nav className={clsx('flex-1 overflow-y-auto px-3 pb-5', sidebarCollapsed && '!px-2')} aria-label={t('shell.navigation')}>
+            {!sidebarCollapsed && <div className={clsx('px-3 pb-2 text-[10px] font-semibold uppercase tracking-[.13em]', sidebarDark ? 'text-[#aeb4c2]' : 'text-[#a1a4b1]')}>{t('shell.main')}</div>}
+            <div className="space-y-1">{MAIN.map(item => <SidebarLink key={item.key} to={item.to} icon={item.icon} label={t(`nav.${item.key}`)} end={'end' in item} dark={sidebarDark} collapsed={sidebarCollapsed} />)}</div>
+            <div className={clsx('pt-6', !sidebarCollapsed && 'px-3 pb-2 text-[10px] font-semibold uppercase tracking-[.13em]', sidebarDark ? 'text-[#aeb4c2]' : 'text-[#a1a4b1]')}>{!sidebarCollapsed && t('shell.workspace')}</div>
+            <div className="space-y-1">{WORKSPACE.map(item => <SidebarLink key={item.key} to={item.to} icon={item.icon} label={t(`nav.${item.key}`)} dark={sidebarDark} collapsed={sidebarCollapsed} />)}</div>
           </nav>
-          <div className="mx-4 border-t border-[#ececf4] pt-3 pb-4">
-            <SidebarLink to="/settings" icon={Settings} label={t('nav.settings')} />
-            <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#f5f4ff] px-2.5 py-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[11px] font-bold text-white">LB</span>
-              <span className="min-w-0"><span className="block text-[12px] font-semibold text-[#333447]">Lettera Bulk</span><span className="block text-[10px] text-slate-500">PGlite · {t('shell.onThisDevice')}</span></span>
-            </div>
+          <div className={clsx('mx-3 border-t pt-3 pb-3', sidebarDark ? 'border-white/15' : 'border-[#ececf4]')}>
+            <SidebarLink to="/settings" icon={Settings} label={t('nav.settings')} dark={sidebarDark} collapsed={sidebarCollapsed} />
+            {!sidebarCollapsed && <div role="group" aria-label={t('shell.sidebarTheme')} className={clsx('mt-3 grid grid-cols-2 gap-1 rounded-xl p-1', sidebarDark ? 'bg-[#272c35]' : 'bg-[#eef2fa]')}>
+              <button type="button" aria-pressed={!sidebarDark} disabled={!sidebarReady} onClick={() => setTheme(false)} className={clsx('flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#6eaaff]', !sidebarDark ? 'bg-white text-[#1d5db8] shadow-sm' : 'text-slate-300 hover:text-white')}><Sun size={15} />{t('shell.light')}</button>
+              <button type="button" aria-pressed={sidebarDark} disabled={!sidebarReady} onClick={() => setTheme(true)} className={clsx('flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#6eaaff]', sidebarDark ? 'bg-[#5a6272] text-white shadow-sm' : 'text-slate-500 hover:text-slate-900')}><Moon size={15} />{t('shell.dark')}</button>
+            </div>}
+            <button type="button" onClick={() => setCollapsed(!sidebarCollapsed)} disabled={!sidebarReady} title={t(sidebarCollapsed ? 'shell.expandMenu' : 'shell.collapseMenu')} aria-label={t(sidebarCollapsed ? 'shell.expandMenu' : 'shell.collapseMenu')}
+              className={clsx('mt-3 flex w-full items-center rounded-lg min-h-[40px] text-xs font-semibold focus-visible:ring-2 focus-visible:ring-[#6eaaff] transition-colors', sidebarCollapsed ? 'justify-center' : 'justify-between px-3', sidebarDark ? 'text-[#d6dbe5] hover:bg-white/10' : 'text-slate-500 hover:bg-[#f2f6ff]')}>
+              {!sidebarCollapsed && <span className="flex items-center gap-2"><PanelLeft size={16} />{t('shell.collapseMenu')}</span>}
+              {sidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+            </button>
           </div>
         </aside>
 

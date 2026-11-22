@@ -100,3 +100,7 @@ Offline storage remains **per browser/profile and origin**: an installed PWA doe
 ### Mobile workflow
 
 A bottom navigation bar exposes Dashboard, Upload, Templates, Generate, History and Settings. Generate/History show full-width record cards with accessible actions on phones; desktop keeps the tables. The template editor has separate **Edit** and **Preview** tabs on narrow screens; the document preview can be swiped sideways for the full page. The workspace UI is tested at 390px width with no page-level horizontal overflow.
+
+## Button and desktop menu styling
+
+The supplied control-kit reference informed a consistent solid blue primary action, soft blue secondary, blue outline, white raised, red danger, amber attention and green positive styles. Buttons retain visible focus and disabled states and phone-sized touch targets. The **desktop-only** sidebar follows the second reference with a light/charcoal switch and expanded/icon-only menu; those preferences are kept in PGlite settings and included in workspace backups. Mobile retains the existing six-destination bottom navigation rather than showing the desktop menu. The WhatsApp mark is the unmodified, locally hosted SVG from the user's requested SVG Repo page; see [icon credits](docs/ICON_CREDITS.md) for licensing/trademark notes. Other controls continue to use Lucide icons.

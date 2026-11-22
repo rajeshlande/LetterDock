@@ -21,12 +21,20 @@
 
 @layer components {
   .card { @apply bg-white rounded-2xl border border-[#ebedf5] shadow-card; }
-  .btn { @apply inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 disabled:pointer-events-none; }
-  .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700 shadow-[0_4px_12px_rgba(96,75,255,.16)]; }
-  .btn-gold { @apply btn bg-brand-600 text-white hover:bg-brand-700 shadow-[0_4px_12px_rgba(96,75,255,.16)]; }
-  .btn-ghost { @apply btn bg-white text-slate-700 hover:bg-brand-50 border border-[#e9eaf3]; }
-  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
-  .btn-icon { @apply inline-flex items-center justify-center rounded-lg p-2 text-slate-500 hover:text-brand-600 hover:bg-brand-50 transition-colors focus-visible:ring-2 focus-visible:ring-brand-400; }
+  /* Button system adapted from the supplied UI kit: solid, soft, outlined,
+     raised and semantic tones. Min 40px touch targets at every viewport. */
+  .btn { @apply inline-flex items-center gap-2 rounded-[11px] border border-transparent px-4 py-2 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none; min-height: 40px; }
+  .btn:not(:disabled):active { transform: translateY(1px); }
+  .btn-primary, .btn-gold { @apply btn text-white bg-[#3479ed] border-[#3479ed] hover:bg-[#2366d4] hover:border-[#2366d4] focus-visible:ring-[#3479ed]; box-shadow: 0 4px 10px rgba(52,121,237,.21); }
+  .btn-smooth { @apply btn bg-[#e7f0ff] text-[#1857bb] border-[#e7f0ff] hover:bg-[#d7e8ff] focus-visible:ring-[#3479ed]; }
+  .btn-ghost { @apply btn bg-white text-[#1b5ec5] border-[#9dc0f3] hover:bg-[#f0f6ff] hover:border-[#3479ed] focus-visible:ring-[#3479ed]; }
+  .btn-raised { @apply btn bg-white text-[#2d66ba] border-[#e6e8ed] hover:bg-[#f6f9ff] focus-visible:ring-[#3479ed]; box-shadow: 0 2px 5px rgba(22,38,75,.12); }
+  .btn-danger { @apply btn bg-[#e93e35] border-[#e93e35] text-white hover:bg-[#cb302a] focus-visible:ring-red-500; box-shadow: 0 4px 10px rgba(233,62,53,.16); }
+  .btn-success { @apply btn bg-[#2ca951] border-[#2ca951] text-white hover:bg-[#218940] focus-visible:ring-green-500; box-shadow: 0 4px 10px rgba(44,169,81,.18); }
+  .btn-positive-ghost { @apply btn bg-white text-[#187c37] border-[#8acb9a] hover:bg-[#eaf8ed] hover:border-[#2ca951] focus-visible:ring-green-500; }
+  .btn-attention { @apply btn bg-[#f4ae1a] border-[#f4ae1a] text-[#30260e] hover:bg-[#e09c0b] focus-visible:ring-amber-500; }
+  .btn-icon { @apply inline-flex items-center justify-center rounded-[10px] border border-transparent p-2 text-[#426ea8] hover:text-[#2366d4] hover:bg-[#edf4ff] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3479ed] disabled:opacity-50 disabled:pointer-events-none; min-height: 40px; min-width: 40px; }
+  .btn-icon:not(:disabled):active { transform: translateY(1px); }
   .input { @apply w-full rounded-xl border border-[#e6e7f0] bg-white px-3 py-2.5 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-100 placeholder:text-slate-400; }
   .label { @apply block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5; }
   .th { @apply px-4 py-3 text-left text-[11px] font-semibold tracking-wide text-slate-500 border-b border-[#eff0f5] bg-[#f8f9fc]; }

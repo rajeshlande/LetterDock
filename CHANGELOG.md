@@ -2,6 +2,16 @@
 
 All notable project changes are tracked here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.0] - 2026-11-22
+
+### Changed
+- Applied a reference-inspired button system on desktop and mobile: solid, soft, outlined, raised and semantic danger/positive actions with clear focus, hover and disabled states.
+- Refreshed the desktop-only sidebar with light/dark styling and an expandable icon-only mode; preserved mobile bottom navigation. Preferences persist in PGlite and are included in full-workspace backups.
+- Replaced the custom WhatsApp mark with the exact locally hosted SVG Repo logo requested by the user, with source/trademark notes in `docs/ICON_CREDITS.md`.
+
+### Verified
+- `/letter/` build, desktop sidebar behaviour, 390px mobile navigation and button actions, the locally hosted icon, PDF sharing, migration and full backup/restore browser tests.
+
 ## [0.5.0] - 2026-11-22
 
 ### Changed
