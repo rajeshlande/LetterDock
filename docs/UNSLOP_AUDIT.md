@@ -33,3 +33,13 @@
 
 - **Checked:** local Pages-base build at `/LetterDock/`; Dashboard and Generate desktop, Generate phone; demo batch; source-level control styles and nav layering; 390px page overflow = **0**; browser `pageerror` count = **0** during the review. No project files were modified for UI changes.
 - **Not checked:** all routes in all three languages, a full WCAG audit, real-device WhatsApp behavior, cloud Pages availability, PDF typography, screen readers, or remote user data. The audit recommendations above are proposals pending direction approval.
+
+## Implementation follow-up (approved low → medium → high)
+
+After this audit, the user approved **focused fixes in priority order**, without changing the product or adding an invented hero visual. Implemented in local commits:
+
+- **Low** (`0b7b540`): specific Dashboard stat links and an empty-state action; reduced broad transitions and hover movement.
+- **Medium** (`b29235e`): larger Generate filter/search touch targets, calmer step labels, neutral selector surfaces, sentence-case navigation/form labels.
+- **High** (`7c206e4`, `10e7086`): compact document-led Generate header (real PDF progress, no ring or repeated step chips), improved shared action/text contrast, and mobile toasts positioned above bottom navigation. Updated the generation glyph to a document icon.
+
+**Post-change checks:** `/LetterDock/` build and full browser smoke tests (Generate/WhatsApp/backup) passed. At 390px, page overflow remained 0 and the Generate header measured about 234px rather than the previous ~314px; mobile toast bottom measured 764px while nav top was 780.5px in a 390×844 check. Contrast of the primary blue button improved from about 4.11:1 to about 5.35:1 against white. A full WCAG audit and real-device usability study remain outside this pass.
