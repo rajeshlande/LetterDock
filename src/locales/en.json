@@ -194,8 +194,8 @@
     "hi": "हिन्दी"
   },
   "shell": {
-    "main": "MAIN",
-    "workspace": "WORKSPACE",
+    "main": "Main",
+    "workspace": "Workspace",
     "localWorkspace": "Local workspace",
     "onThisDevice": "On this device",
     "navigation": "Navigation",
@@ -273,9 +273,9 @@
     "intro": "Turn spreadsheet rows into individual letters. Choose your source and template, then generate only the unfinished PDFs.",
     "completion": "PDFs ready",
     "createShare": "Create & share",
-    "stepOne": "STEP 01 · SOURCE",
-    "stepTwo": "STEP 02 · DESIGN",
-    "stepThree": "STEP 03 · OUTPUT",
+    "stepOne": "Step 1 · Source",
+    "stepTwo": "Step 2 · Template",
+    "stepThree": "Step 3 · Output",
     "newBatch": "+ Upload new",
     "manage": "Manage",
     "remaining": "to generate",

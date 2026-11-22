@@ -178,8 +178,8 @@ export default function Generate() {
       <div className="space-y-5">
         {/* Clear batch/template choices, then one action for unfinished rows. */}
         <div className="grid md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_280px] gap-4 items-stretch">
-          <section className="card p-5 border-t-[3px] border-t-emerald-400">
-            <div className="flex justify-between items-center mb-3"><div><span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600">{t('generateUX.stepOne')}</span><div className="font-semibold text-slate-900">{t('generate.selectBatch')}</div></div><Link to="/upload" className="text-xs font-semibold text-brand-700 hover:underline">{t('generateUX.newBatch')}</Link></div>
+          <section className="card p-5 border-t-[3px] border-t-[#cbd8ea]">
+            <div className="flex justify-between items-center mb-3"><div><span className="text-[10px] font-semibold text-slate-600">{t('generateUX.stepOne')}</span><div className="font-semibold text-slate-900">{t('generate.selectBatch')}</div></div><Link to="/upload" className="text-xs font-semibold text-brand-700 hover:underline">{t('generateUX.newBatch')}</Link></div>
             {batches.length === 0 ? (
               <div className="text-sm text-slate-500 py-3">{t('generate.noBatches')} <Link className="text-brand-700 font-semibold underline" to="/upload">{t('generate.goUpload')}</Link></div>
             ) : (
@@ -187,8 +187,8 @@ export default function Generate() {
                 {batches.map(b => (
                   <button key={b.id} onClick={() => setBatchId(b.id)}
                     className={clsx(
-                      'w-full flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all',
-                      b.id === batchId ? 'border-brand-500 bg-[#f5f3ff] ring-1 ring-brand-200 shadow-sm' : 'border-slate-200 hover:border-brand-300 bg-white',
+                      'w-full flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-[color,background-color,border-color,box-shadow]',
+                      b.id === batchId ? 'border-[#5f91d9] bg-[#f2f7ff] ring-1 ring-[#c8dbf4] shadow-sm' : 'border-slate-200 hover:border-brand-300 bg-white',
                     )}>
                     <FileSpreadsheet size={18} className="text-emerald-600 shrink-0" />
                     <span className="min-w-0 flex-1">
@@ -202,8 +202,8 @@ export default function Generate() {
             )}
           </section>
 
-          <section className="card p-5 border-t-[3px] border-t-violet-400">
-            <div className="flex justify-between items-center mb-3"><div><span className="text-[10px] font-bold uppercase tracking-widest text-violet-600">{t('generateUX.stepTwo')}</span><div className="font-semibold text-slate-900">{t('generate.selectTemplate')}</div></div><Link to="/templates" className="text-xs font-semibold text-brand-700 hover:underline">{t('generateUX.manage')}</Link></div>
+          <section className="card p-5 border-t-[3px] border-t-[#cbd8ea]">
+            <div className="flex justify-between items-center mb-3"><div><span className="text-[10px] font-semibold text-slate-600">{t('generateUX.stepTwo')}</span><div className="font-semibold text-slate-900">{t('generate.selectTemplate')}</div></div><Link to="/templates" className="text-xs font-semibold text-brand-700 hover:underline">{t('generateUX.manage')}</Link></div>
             {templates.length === 0 ? (
               <div className="text-sm text-slate-500 py-3">{t('generate.noTemplates')} <Link className="text-brand-700 font-semibold underline" to="/templates">{t('nav.templates')}</Link></div>
             ) : (
@@ -211,8 +211,8 @@ export default function Generate() {
                 {templates.map(tpl => (
                   <button key={tpl.id} onClick={() => setTemplateId(tpl.id)}
                     className={clsx(
-                      'w-full flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all',
-                      tpl.id === templateId ? 'border-brand-500 bg-[#f5f3ff] ring-1 ring-brand-200 shadow-sm' : 'border-slate-200 hover:border-brand-300 bg-white',
+                      'w-full flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-[color,background-color,border-color,box-shadow]',
+                      tpl.id === templateId ? 'border-[#5f91d9] bg-[#f2f7ff] ring-1 ring-[#c8dbf4] shadow-sm' : 'border-slate-200 hover:border-brand-300 bg-white',
                     )}>
                     <FileText size={18} className="text-brand-700 shrink-0" />
                     <span className="min-w-0 flex-1">
@@ -227,8 +227,8 @@ export default function Generate() {
           </section>
 
           {/* Action panel */}
-          <div className="card p-5 bg-[#f6f5ff] !border-[#e8e3ff] text-[#2d2b47] flex flex-col justify-between">
-            <div><div className="text-[10px] uppercase tracking-[0.13em] text-brand-600 font-bold">{t('generateUX.stepThree')}</div><div className="mt-2 text-[24px] font-bold tracking-tight text-brand-950">{remaining} <span className="text-sm font-medium text-slate-500">{t('generateUX.remaining')}</span></div></div>
+          <div className="card p-5 bg-[#f5f7fa] !border-[#e2e8f0] text-slate-800 flex flex-col justify-between">
+            <div><div className="text-[11px] text-slate-600 font-semibold">{t('generateUX.stepThree')}</div><div className="mt-2 text-[24px] font-bold tracking-tight text-brand-950">{remaining} <span className="text-sm font-medium text-slate-500">{t('generateUX.remaining')}</span></div></div>
             <div className="text-xs text-slate-500 truncate">{batch?.filename ?? t('generate.selectBatch')}</div>
             <button className="btn-gold w-full justify-center mt-3 text-sm py-2.5" onClick={() => generateAll()} disabled={!batch || !template || remaining === 0 || progress !== null}>
               {progress
@@ -237,7 +237,7 @@ export default function Generate() {
             </button>
             {progress && (
               <div className="mt-2 h-2 w-full rounded-full bg-brand-100 overflow-hidden">
-                <div className="h-full bg-brand-500 transition-all duration-200" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
+                <div className="h-full bg-brand-500" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
               </div>
             )}
             {doneCount > 0 && <button className="mt-2 text-xs font-semibold text-brand-700 hover:underline disabled:opacity-50" disabled={progress !== null} onClick={() => generateAll(true)}>{t('generateUX.regenerateAll')}</button>}
@@ -255,7 +255,7 @@ export default function Generate() {
                 <span className="text-xs text-slate-500">{t('generateUX.showing', { visible: visibleRecords.length, total: records.length })}</span></div>
               <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
                 <div className="flex flex-wrap gap-1.5">{(['all', 'pending', 'generated', 'failed'] as const).map(state =>
-                  <button key={state} type="button" aria-pressed={recordFilter === state} className={clsx('rounded-full px-3 py-1.5 text-xs font-semibold border transition-colors', recordFilter === state ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white border-slate-200 text-slate-600 hover:border-brand-300')} onClick={() => setRecordFilter(state)}>
+                  <button key={state} type="button" aria-pressed={recordFilter === state} className={clsx('inline-flex min-h-10 items-center rounded-full px-3 py-1.5 text-xs font-semibold border transition-colors', recordFilter === state ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white border-slate-200 text-slate-600 hover:border-brand-300')} onClick={() => setRecordFilter(state)}>
                     {state === 'all' ? t('generateUX.all') : t(`common.status.${state}`)} <span className="opacity-70">{state === 'all' ? records.length : state === 'generated' ? doneCount : state === 'failed' ? failedCount : records.length - doneCount - failedCount}</span>
                   </button>)}</div>
                 <div className="relative sm:w-60"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input aria-label={t('generateUX.search')} className="input !pl-9 !py-2 text-xs" placeholder={t('generateUX.search')} value={recordQuery} onChange={e => setRecordQuery(e.target.value)} /></div>

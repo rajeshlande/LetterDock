@@ -36,7 +36,7 @@
   .btn-icon { @apply inline-flex items-center justify-center rounded-[10px] border border-transparent p-2 text-[#426ea8] hover:text-[#2366d4] hover:bg-[#edf4ff] transition-[color,background-color,border-color,opacity,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3479ed] disabled:opacity-50 disabled:pointer-events-none; min-height: 40px; min-width: 40px; }
   .btn-icon:not(:disabled):active { transform: translateY(1px); }
   .input { @apply w-full rounded-xl border border-[#e6e7f0] bg-white px-3 py-2.5 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-100 placeholder:text-slate-400; }
-  .label { @apply block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5; }
+  .label { @apply block text-xs font-semibold text-slate-600 mb-1.5; }
   .th { @apply px-4 py-3 text-left text-[11px] font-semibold tracking-wide text-slate-500 border-b border-[#eff0f5] bg-[#f8f9fc]; }
   .td { @apply px-4 py-3 text-sm border-b border-[#f0f1f6] align-middle; }
   .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold; }

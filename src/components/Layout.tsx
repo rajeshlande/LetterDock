@@ -121,9 +121,9 @@ export default function Layout() {
             <span title={t('shell.localWorkspace')} className="flex items-center gap-2 min-w-0"><span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" /> {!sidebarCollapsed && <span className="truncate">{t('shell.localWorkspace')}</span>}</span>
           </div>
           <nav className={clsx('flex-1 overflow-y-auto px-3 pb-5', sidebarCollapsed && '!px-2')} aria-label={t('shell.navigation')}>
-            {!sidebarCollapsed && <div className={clsx('px-3 pb-2 text-[10px] font-semibold uppercase tracking-[.13em]', sidebarDark ? 'text-[#aeb4c2]' : 'text-[#a1a4b1]')}>{t('shell.main')}</div>}
+            {!sidebarCollapsed && <div className={clsx('px-3 pb-2 text-[11px] font-semibold', sidebarDark ? 'text-[#aeb4c2]' : 'text-[#a1a4b1]')}>{t('shell.main')}</div>}
             <div className="space-y-1">{MAIN.map(item => <SidebarLink key={item.key} to={item.to} icon={item.icon} label={t(`nav.${item.key}`)} end={'end' in item} dark={sidebarDark} collapsed={sidebarCollapsed} />)}</div>
-            <div className={clsx('pt-6', !sidebarCollapsed && 'px-3 pb-2 text-[10px] font-semibold uppercase tracking-[.13em]', sidebarDark ? 'text-[#aeb4c2]' : 'text-[#a1a4b1]')}>{!sidebarCollapsed && t('shell.workspace')}</div>
+            <div className={clsx('pt-6', !sidebarCollapsed && 'px-3 pb-2 text-[11px] font-semibold', sidebarDark ? 'text-[#aeb4c2]' : 'text-[#a1a4b1]')}>{!sidebarCollapsed && t('shell.workspace')}</div>
             <div className="space-y-1">{WORKSPACE.map(item => <SidebarLink key={item.key} to={item.to} icon={item.icon} label={t(`nav.${item.key}`)} dark={sidebarDark} collapsed={sidebarCollapsed} />)}</div>
           </nav>
           <div className={clsx('mx-3 border-t pt-3 pb-3', sidebarDark ? 'border-white/15' : 'border-[#ececf4]')}>
@@ -152,7 +152,7 @@ export default function Layout() {
               <label htmlFor="workspace-search" className="sr-only">{t('shell.search')}</label>
               <input id="workspace-search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('shell.search')}
                 className="w-full rounded-full border border-[#ddd8ff] bg-white py-2.5 pl-4 pr-10 text-[12px] text-slate-700 outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100" />
-              <button type="submit" className="absolute inset-y-0 right-3 flex items-center text-slate-600 hover:text-brand-600" aria-label={t('shell.search')}><Search size={17} /></button>
+              <button type="submit" className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-full text-slate-600 hover:text-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500" aria-label={t('shell.search')}><Search size={17} /></button>
             </form>
             <Link to="/upload" className="hidden sm:inline-flex btn-primary !rounded-full !px-3 sm:!px-4 !py-2.5 text-xs whitespace-nowrap"><Plus size={15} /> <span className="hidden sm:inline">{t('shell.newBatch')}</span><span className="sm:hidden">{t('nav.upload')}</span></Link>
             <LanguageSwitcher compact />
