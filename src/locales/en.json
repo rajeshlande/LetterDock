@@ -112,7 +112,8 @@
     "insertSignature": "Insert signature",
     "signatureTip": "Place the cursor in the letter, then click an image. Repeat or insert different signatures as needed.",
     "pdfFont": "PDF font",
-    "fontNoto": "Noto Serif Devanagari (default)"
+    "fontNoto": "Noto Serif Devanagari (default)",
+    "previewSwipe": "Swipe sideways to inspect the full page."
   },
   "generate": {
     "title": "Generate letters",
@@ -177,7 +178,11 @@
     "letterheadAlignment": "Letterhead alignment",
     "alignLeft": "Left",
     "alignCenter": "Center",
-    "alignRight": "Right"
+    "alignRight": "Right",
+    "installApp": "Install app",
+    "installHint": "Install Lettera Bulk on your device. After one online load, the app and its PDF/Excel tools are available offline; your letters stay in this browser.",
+    "installNow": "Install Lettera Bulk",
+    "installIOS": "On iPhone or iPad: Safari → Share → Add to Home Screen. On other browsers, use the install option in the address bar/menu."
   },
   "lang": {
     "en": "English",
@@ -191,6 +196,7 @@
     "onThisDevice": "On this device",
     "navigation": "Navigation",
     "search": "Search letters…",
-    "newBatch": "New batch"
+    "newBatch": "New batch",
+    "mobileUpload": "Upload"
   }
 }

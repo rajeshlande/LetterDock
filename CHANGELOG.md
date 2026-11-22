@@ -2,6 +2,20 @@
 
 All notable project changes are tracked here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] - 2026-11-22
+
+### Added
+- Installable PWA with app icon, manifest, automatic service-worker updates, and offline caching of the UI, PGlite runtime, fonts, Excel and PDF libraries.
+- Install guidance and supported-browser install button in Settings.
+
+### Changed
+- Mobile navigation is now a thumb-reachable bottom bar with all six destinations.
+- Generate and History use actionable record cards on phones instead of clipping table actions off-screen.
+- Template editor offers Edit/Preview tabs on narrow screens and a horizontally inspectable letter preview.
+
+### Verified
+- GitHub Pages-style `/letter/` build works offline after service-worker installation, including template browsing and PDF generation from a demo batch.
+
 ## [0.2.0] - 2026-11-22
 
 ### Changed

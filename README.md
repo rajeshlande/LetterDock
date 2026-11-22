@@ -64,3 +64,13 @@ This project has a local Git repository and a [changelog](CHANGELOG.md). No remo
 ## Interface
 
 The workspace UI is adapted from a supplied light dashboard reference: a lavender canvas, rounded white shell, grouped sidebar, compact metric cards, clean record tables, and mobile navigation. The header search filters letter history; it does not search source Excel files that have not been imported. Design notes are in [docs/UI_REDESIGN.md](docs/UI_REDESIGN.md).
+
+## Installable PWA and offline use
+
+On an HTTPS deployment (including GitHub Pages) or localhost, install the app from the browser's install menu or **Settings → Install app** when supported. On iOS Safari use **Share → Add to Home Screen**. The service worker precaches ~28 MB of static assets on the first online visit: app code, PGlite WASM/data, fonts, Excel/PDF libraries, and icons. Wait for the initial load/installation to finish before going offline; bandwidth and storage quota are needed. Subsequent visits and previously imported batches work offline. We tested offline creation of an individual PDF under `/letter/`.
+
+Offline storage remains **per browser/profile and origin**: an installed PWA does not add cloud synchronization, backups, or cross-device access. Clearing site data, using private browsing, or changing the GitHub Pages origin can erase locally stored templates, signatures, records and PDFs. Export valuable PDFs before clearing browser data. App updates re-cache static assets; existing IndexedDB data is retained.
+
+### Mobile workflow
+
+A bottom navigation bar exposes Dashboard, Upload, Templates, Generate, History and Settings. Generate/History show full-width record cards with accessible actions on phones; desktop keeps the tables. The template editor has separate **Edit** and **Preview** tabs on narrow screens; the document preview can be swiped sideways for the full page. The workspace UI is tested at 390px width with no page-level horizontal overflow.

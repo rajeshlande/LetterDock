@@ -234,7 +234,26 @@ export default function Generate() {
             {records.length === 0 ? (
               <div className="p-10 text-center text-sm text-slate-400">{t('generate.selectPrompt')}</div>
             ) : (
-              <div className="overflow-auto max-h-[62vh]">
+              <>
+                <div className="md:hidden divide-y divide-[#ececf3]">
+                  {records.map(rec => <article key={rec.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-semibold text-slate-800 truncate">{primaryOf(rec)}</div>
+                        <div className="text-[11px] text-slate-500 truncate">#{rec.rowNumber} · {secondaryOf(rec)}</div>
+                      </div>
+                      <div className="shrink-0">{statusChip(rec.status)}</div>
+                    </div>
+                    <div className="text-[11px] text-slate-500 truncate" title={rec.filename ?? filenameFor(rec)}>{rec.filename ?? filenameFor(rec)}</div>
+                    {rec.status === 'failed' && rec.error && <p className="text-[11px] text-red-600">{rec.error}</p>}
+                    <div className="grid grid-cols-3 gap-2">
+                      <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" onClick={() => setPreview({ record: rec })}><Eye size={15} className="shrink-0" />{t('generate.preview')}</button>
+                      <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" disabled={busyRow === rec.id} onClick={() => downloadRec(rec)}>{busyRow === rec.id ? <Loader2 size={15} className="animate-spin shrink-0" /> : <Download size={15} className="shrink-0" />}{t('common.download')}</button>
+                      <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" disabled={busyRow === rec.id} onClick={async () => { setBusyRow(rec.id); await generateOne(rec); setBusyRow(null) }}><RotateCw size={15} className="shrink-0" />{t('generate.regenerate')}</button>
+                    </div>
+                  </article>)}
+                </div>
+                <div className="hidden md:block overflow-auto max-h-[62vh]">
                 <table className="min-w-full">
                   <thead className="sticky top-0 bg-white z-10"><tr>
                     <th className="th w-10">#</th><th className="th">{t('generate.record')}</th><th className="th hidden md:table-cell">{t('generate.file')}</th><th className="th">{t('generate.statusLabel')}</th><th className="th w-28">{t('generate.actions')}</th>
@@ -263,7 +282,8 @@ export default function Generate() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+                </div>
+              </>
             )}
           </div>
         </div>

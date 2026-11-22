@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Settings as SettingsIcon, Building2, Phone, Mail, Globe2, Image as ImageIcon,
-  Trash2, Save, Loader2, ShieldAlert, Info, PenLine, AlignLeft, AlignCenter, AlignRight,
+  Trash2, Save, Loader2, ShieldAlert, Info, PenLine, AlignLeft, AlignCenter, AlignRight, Smartphone, Download,
 } from 'lucide-react'
 import i18n from '@/i18n'
 import { getSettings, setSettings, wipeAll, listSignatures, addSignature, deleteSignature } from '@/db'
 import { useToasts } from '@/store'
 import clsx from '@/components/clsx'
 import type { Signature, LetterheadAlignment } from '@/types'
+import { canInstall, promptInstall, subscribeInstall } from '@/lib/install'
 
 export default function SettingsPage() {
   const { t } = useTranslation()
@@ -19,6 +20,8 @@ export default function SettingsPage() {
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [installAvailable, setInstallAvailable] = useState(canInstall())
+  useEffect(() => subscribeInstall(() => setInstallAvailable(canInstall())), [])
   const [signatures, setSignatures] = useState<Signature[]>([])
   const [signatureName, setSignatureName] = useState('')
   const [uploadingSignature, setUploadingSignature] = useState(false)
@@ -216,6 +219,14 @@ export default function SettingsPage() {
             </button>
           ))}
         </div>
+      </section>
+
+      {/* Installable PWA: button appears when the browser offers an install prompt. */}
+      <section className="card p-6">
+        <h2 className="font-semibold text-brand-900 flex items-center gap-2"><Smartphone size={18} className="text-brand-600" /> {t('settings.installApp')}</h2>
+        <p className="mt-1.5 text-sm text-slate-600">{t('settings.installHint')}</p>
+        {installAvailable && <button type="button" className="btn-primary mt-4" onClick={() => promptInstall().catch(e => toast('error', String(e)))}><Download size={16} /> {t('settings.installNow')}</button>}
+        <p className="mt-2 text-xs text-slate-500">{t('settings.installIOS')}</p>
       </section>
 
       {/* Storage note + danger zone */}

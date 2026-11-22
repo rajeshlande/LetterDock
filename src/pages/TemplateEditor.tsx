@@ -41,6 +41,7 @@ export default function TemplateEditor() {
   const [form, setForm] = useState<Template>(blankTemplate())
   const [loading, setLoading] = useState(!isNew)
   const [saving, setSaving] = useState(false)
+  const [mobilePane, setMobilePane] = useState<'edit' | 'preview'>('edit')
   const [bodyHtml, setBodyHtml] = useState('')
   const [letterhead, setLetterhead] = useState<Letterhead | null>(null)
   const [signatures, setSignatures] = useState<Signature[]>([])
@@ -150,9 +151,14 @@ export default function TemplateEditor() {
         </div>
       </div>
 
+      <div className="xl:hidden flex rounded-xl border border-brand-100 bg-white/95 p-1 shadow-sm backdrop-blur">
+        <button type="button" className={clsx('flex-1 rounded-lg px-3 py-2.5 text-xs font-semibold', mobilePane === 'edit' ? 'bg-brand-600 text-white' : 'text-slate-600')} onClick={() => setMobilePane('edit')}>{t('common.edit')}</button>
+        <button type="button" className={clsx('flex-1 rounded-lg px-3 py-2.5 text-xs font-semibold', mobilePane === 'preview' ? 'bg-brand-600 text-white' : 'text-slate-600')} onClick={() => setMobilePane('preview')}>{t('common.preview')}</button>
+      </div>
+
       <div className="grid xl:grid-cols-2 gap-5">
         {/* ===== Left: settings + editor ===== */}
-        <div className="space-y-4">
+        <div className={clsx('space-y-4 min-w-0', mobilePane !== 'edit' && 'hidden xl:block')}>
           <div className="card p-4 grid sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
               <label className="label" htmlFor="tpl-name">{t('editor.name')} *</label>
@@ -256,7 +262,7 @@ export default function TemplateEditor() {
         </div>
 
         {/* ===== Right: live preview ===== */}
-        <div className="space-y-3">
+        <div className={clsx('space-y-3 min-w-0', mobilePane !== 'preview' && 'hidden xl:block')}>
           <div className="flex items-center justify-between gap-3">
             <div className="text-xs font-bold uppercase tracking-widest text-slate-500">{t('common.preview')}</div>
             <label className="flex items-center gap-2 text-xs text-slate-600">
@@ -268,8 +274,9 @@ export default function TemplateEditor() {
               </select>
             </label>
           </div>
+          <p className="xl:hidden text-[11px] text-slate-500">{t('editor.previewSwipe')}</p>
           <div className="overflow-auto rounded-xl bg-slate-300/60 p-3 sm:p-5 max-h-[80vh]">
-            <div className="letter-sheet bg-white shadow-xl mx-auto px-[18mm] py-[14mm] font-serif text-[12px] leading-6 text-slate-900" style={{ fontFamily: previewFont(form) }}>
+            <div className="letter-sheet min-w-[540px] xl:min-w-0 bg-white shadow-xl mx-auto px-[18mm] py-[14mm] font-serif text-[12px] leading-6 text-slate-900" style={{ fontFamily: previewFont(form) }}>
               {form.showLetterhead && letterhead && (
                 <div className="border-b-2 border-gold-500 pb-2 mb-4" style={{ textAlign: letterhead.alignment }}>
                   {letterhead.logoDataUri && <img src={letterhead.logoDataUri} alt="logo" className="h-12 mb-1.5 inline-block" />}

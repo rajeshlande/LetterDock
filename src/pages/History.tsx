@@ -176,7 +176,29 @@ export default function History() {
         {filtered.length === 0 ? (
           <div className="p-12 text-center text-sm text-slate-400">{t('history.empty')}</div>
         ) : (
-          <div className="overflow-auto max-h-[68vh]">
+          <>
+            <div className="md:hidden divide-y divide-[#ececf3]">
+              {filtered.map(item => <article key={item.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-semibold text-slate-800 truncate">{item.filename ?? Object.values(item.data)[0] ?? `#${item.rowNumber}`}</div>
+                    <div className="mt-0.5 text-[11px] text-slate-500 truncate">{item.batchFilename} · {formatWhen(item.generatedAt, i18n.language)}</div>
+                  </div>
+                  <div className="shrink-0">{item.status === 'generated'
+                    ? <span className="chip bg-emerald-100 text-emerald-800"><CheckCircle2 size={11} /> {t('common.status.generated')}</span>
+                    : item.status === 'failed'
+                      ? <span className="chip bg-red-100 text-red-700"><XCircle size={11} /> {t('common.status.failed')}</span>
+                      : <span className="chip bg-amber-100 text-amber-800"><Clock size={11} /> {t('common.status.pending')}</span>}</div>
+                </div>
+                <div className="text-[11px] text-slate-500 truncate">{item.templateName ?? t('nav.templates')} · {Object.values(item.data).slice(0, 2).join(' · ')}</div>
+                <div className="grid grid-cols-3 gap-2">
+                  <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" title={t('common.download')} disabled={!item.hasPdf || busy === item.id} onClick={() => download(item)}><Download size={15} className="shrink-0" />{t('common.download')}</button>
+                  <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" onClick={() => printItem(item)}><Printer size={15} className="shrink-0" />{t('history.print')}</button>
+                  <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" disabled={busy === item.id} onClick={() => regenerate(item)}><RotateCw size={15} className="shrink-0" />{t('generate.regenerate')}</button>
+                </div>
+              </article>)}
+            </div>
+            <div className="hidden md:block overflow-auto max-h-[68vh]">
             <table className="min-w-full">
               <thead className="sticky top-0 bg-white z-10"><tr>
                 <th className="th">{t('generate.row')}</th>
@@ -218,7 +240,8 @@ export default function History() {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
     </div>

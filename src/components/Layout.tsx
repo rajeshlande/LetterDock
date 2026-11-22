@@ -137,12 +137,14 @@ export default function Layout() {
             <LanguageSwitcher compact />
           </header>
 
-          {/* Keep every destination available on smaller screens. */}
-          <nav className="lg:hidden flex gap-1.5 overflow-x-auto border-b border-[#ececf4] bg-white px-3 py-2 scrollbar-none" aria-label={t('shell.navigation')}>
-            {ALL_NAV.map(item => <NavLink key={item.key} to={item.to} end={'end' in item} className={({ isActive }) => clsx('flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-[12px] font-medium', isActive ? 'bg-brand-100 text-brand-700' : 'text-slate-500')}><item.icon size={15} />{t(`nav.${item.key}`)}</NavLink>)}
+          {/* Thumb-reachable destinations on phones. */}
+          <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 flex items-stretch justify-around border-t border-[#e8e8f2] bg-white/95 backdrop-blur-xl px-1 pt-1.5 pb-[max(8px,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(40,36,100,.08)]" aria-label={t('shell.navigation')}>
+            {ALL_NAV.map(item => <NavLink key={item.key} to={item.to} end={'end' in item} className={({ isActive }) => clsx('min-w-0 flex-1 flex flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-[10px] leading-tight font-medium focus-visible:ring-2 focus-visible:ring-brand-400', isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-500')}>
+              <item.icon size={20} strokeWidth={1.8} /><span className="max-w-full truncate">{item.key === 'upload' ? t('shell.mobileUpload') : t(`nav.${item.key}`)}</span>
+            </NavLink>)}
           </nav>
 
-          <main className="flex-1 min-w-0 px-4 sm:px-7 xl:px-8 py-6 sm:py-8">
+          <main className="flex-1 min-w-0 px-4 sm:px-7 xl:px-8 pt-6 pb-28 sm:pt-8 sm:pb-28 lg:pb-8">
             <Outlet />
           </main>
         </div>
