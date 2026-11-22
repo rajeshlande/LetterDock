@@ -269,8 +269,8 @@
     "mergeConfirm": "Merge this backup into the current workspace? Matching IDs and settings will use the backup version."
   },
   "generateUX": {
-    "eyebrow": "LETTER STUDIO / 03",
-    "intro": "Turn spreadsheet rows into individual letters. Choose your source and template, then generate only the unfinished PDFs.",
+    "eyebrow": "Excel → PDF letters",
+    "intro": "One PDF for each Excel row. Choose a batch and template to begin.",
     "completion": "PDFs ready",
     "createShare": "Create & share",
     "stepOne": "Step 1 · Source",

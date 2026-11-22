@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  LayoutDashboard, FileSpreadsheet, FileText, Sparkles, History, Settings,
+  LayoutDashboard, FileSpreadsheet, FileText, FilePlus2, History, Settings,
   Globe2, CheckCircle2, AlertCircle, Info, X, FileStack, Search, Plus, PanelLeft,
   Sun, Moon, ChevronLeft, ChevronRight,
 } from 'lucide-react'
@@ -17,7 +17,7 @@ const MAIN = [
 ] as const
 const WORKSPACE = [
   { to: '/templates', icon: FileText, key: 'templates' },
-  { to: '/generate', icon: Sparkles, key: 'generate' },
+  { to: '/generate', icon: FilePlus2, key: 'generate' },
   { to: '/history', icon: History, key: 'history' },
 ] as const
 const ALL_NAV = [...MAIN, ...WORKSPACE, { to: '/settings', icon: Settings, key: 'settings' }] as const
@@ -51,7 +51,7 @@ function Toasts() {
     info: 'border-brand-200 bg-brand-50 text-brand-900',
   }
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 w-[min(92vw,360px)]">
+    <div className="fixed bottom-[calc(80px+env(safe-area-inset-bottom))] lg:bottom-5 right-4 sm:right-5 z-50 flex flex-col gap-2 w-[min(92vw,360px)]">
       {toasts.map(item => {
         const Icon = icons[item.kind]
         return <div key={item.id} className={clsx('flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 shadow-lg text-sm font-medium', colors[item.kind])}>
@@ -121,9 +121,9 @@ export default function Layout() {
             <span title={t('shell.localWorkspace')} className="flex items-center gap-2 min-w-0"><span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" /> {!sidebarCollapsed && <span className="truncate">{t('shell.localWorkspace')}</span>}</span>
           </div>
           <nav className={clsx('flex-1 overflow-y-auto px-3 pb-5', sidebarCollapsed && '!px-2')} aria-label={t('shell.navigation')}>
-            {!sidebarCollapsed && <div className={clsx('px-3 pb-2 text-[11px] font-semibold', sidebarDark ? 'text-[#aeb4c2]' : 'text-[#a1a4b1]')}>{t('shell.main')}</div>}
+            {!sidebarCollapsed && <div className={clsx('px-3 pb-2 text-[11px] font-semibold', sidebarDark ? 'text-[#d5d9e2]' : 'text-[#596579]')}>{t('shell.main')}</div>}
             <div className="space-y-1">{MAIN.map(item => <SidebarLink key={item.key} to={item.to} icon={item.icon} label={t(`nav.${item.key}`)} end={'end' in item} dark={sidebarDark} collapsed={sidebarCollapsed} />)}</div>
-            <div className={clsx('pt-6', !sidebarCollapsed && 'px-3 pb-2 text-[11px] font-semibold', sidebarDark ? 'text-[#aeb4c2]' : 'text-[#a1a4b1]')}>{!sidebarCollapsed && t('shell.workspace')}</div>
+            <div className={clsx('pt-6', !sidebarCollapsed && 'px-3 pb-2 text-[11px] font-semibold', sidebarDark ? 'text-[#d5d9e2]' : 'text-[#596579]')}>{!sidebarCollapsed && t('shell.workspace')}</div>
             <div className="space-y-1">{WORKSPACE.map(item => <SidebarLink key={item.key} to={item.to} icon={item.icon} label={t(`nav.${item.key}`)} dark={sidebarDark} collapsed={sidebarCollapsed} />)}</div>
           </nav>
           <div className={clsx('mx-3 border-t pt-3 pb-3', sidebarDark ? 'border-white/15' : 'border-[#ececf4]')}>
@@ -145,13 +145,13 @@ export default function Layout() {
           <header className="flex flex-wrap items-center gap-3 border-b border-[#f0f0f6] bg-white px-4 sm:px-7 py-3.5 min-h-[76px]">
             <Link to="/" className="lg:hidden inline-flex items-center gap-2 font-semibold tracking-tight text-[#25253b]"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white"><FileStack size={18} /></span>LetterDock</Link>
             <div className="hidden lg:block min-w-0 mr-auto">
-              <div className="text-[11px] font-medium text-slate-400">{t('shell.workspace')}</div>
+              <div className="text-[11px] font-medium text-slate-600">{t('shell.workspace')}</div>
               <div className="text-[14px] font-semibold text-[#333447]">{t(`nav.${current.key}`)}</div>
             </div>
             <form onSubmit={onSearch} role="search" className="order-3 lg:order-none w-full sm:w-auto sm:flex-1 lg:flex-none lg:w-[260px] xl:w-[300px] relative lg:ml-auto">
               <label htmlFor="workspace-search" className="sr-only">{t('shell.search')}</label>
               <input id="workspace-search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('shell.search')}
-                className="w-full rounded-full border border-[#ddd8ff] bg-white py-2.5 pl-4 pr-10 text-[12px] text-slate-700 outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100" />
+                className="w-full rounded-full border border-[#ddd8ff] bg-white py-2.5 pl-4 pr-10 text-[12px] text-slate-700 outline-none placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-100" />
               <button type="submit" className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-full text-slate-600 hover:text-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500" aria-label={t('shell.search')}><Search size={17} /></button>
             </form>
             <Link to="/upload" className="hidden sm:inline-flex btn-primary !rounded-full !px-3 sm:!px-4 !py-2.5 text-xs whitespace-nowrap"><Plus size={15} /> <span className="hidden sm:inline">{t('shell.newBatch')}</span><span className="sm:hidden">{t('nav.upload')}</span></Link>

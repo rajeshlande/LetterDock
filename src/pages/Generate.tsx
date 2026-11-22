@@ -3,8 +3,8 @@ import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import JSZip from 'jszip'
 import {
-  Sparkles, FileSpreadsheet, FileText, Download, Archive, Eye, Printer,
-  RotateCw, CheckCircle2, XCircle, Clock, Loader2, X, ChevronRight, Search, ArrowRight,
+  FilePlus2, FileSpreadsheet, FileText, Download, Archive, Eye, Printer,
+  RotateCw, CheckCircle2, XCircle, Clock, Loader2, X, ChevronRight, Search,
 } from 'lucide-react'
 import {
   listBatches, listTemplates, listRecords, markRecord, savePdf, getPdf, getLetterhead, initDb, listSignatures,
@@ -157,21 +157,17 @@ export default function Generate() {
 
   return (
     <div className="space-y-5">
-      <header className="relative overflow-hidden rounded-[24px] bg-[#242242] px-5 py-6 sm:px-8 sm:py-7 text-white shadow-[0_16px_36px_rgba(36,34,66,.15)]">
-        <div className="absolute -right-12 -top-16 size-56 rounded-full border-[32px] border-white/5 pointer-events-none" />
-        <div className="relative flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-          <div><p className="text-[11px] font-bold tracking-[.18em] uppercase text-violet-200">{t('generateUX.eyebrow')}</p>
-            <h1 className="mt-2 font-sans text-2xl sm:text-[32px] font-semibold tracking-tight flex items-center gap-3"><span className="rounded-xl bg-white/10 p-2"><Sparkles size={22} className="text-[#f5d38a]" /></span>{t('generate.title')}</h1>
-            <p className="mt-2 text-sm leading-relaxed text-violet-100 max-w-xl">{t('generateUX.intro')}</p></div>
-          <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 px-4 py-3 min-w-[185px]">
-            <div className="flex-1"><p className="text-[11px] text-violet-200">{t('generateUX.completion')}</p><p className="text-xl font-bold tabular-nums">{doneCount}<span className="text-sm font-normal text-violet-200"> / {records.length}</span></p></div>
-            <div className="h-11 w-11 rounded-full grid place-items-center text-xs font-bold bg-violet-300/20 text-white">{records.length ? Math.round(doneCount / records.length * 100) : 0}%</div>
+      <header className="rounded-2xl border border-[#dce4ee] bg-white px-5 py-5 sm:px-7 sm:py-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-slate-600">{t('generateUX.eyebrow')}</p>
+            <h1 className="mt-1 text-2xl sm:text-[30px] font-semibold text-[#202135] flex items-center gap-2.5"><FilePlus2 size={25} className="shrink-0 text-[#2366d4]" />{t('generate.title')}</h1>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 max-w-xl">{t('generateUX.intro')}</p>
           </div>
-        </div>
-        <div className="relative mt-5 flex flex-wrap gap-2 text-[11px] font-semibold text-violet-100">
-          <span className="rounded-full bg-white/10 px-3 py-1.5">01 · {t('generate.selectBatch')}</span><ArrowRight size={14} className="self-center opacity-50 hidden sm:block" />
-          <span className="rounded-full bg-white/10 px-3 py-1.5">02 · {t('generate.selectTemplate')}</span><ArrowRight size={14} className="self-center opacity-50 hidden sm:block" />
-          <span className="rounded-full bg-white/10 px-3 py-1.5">03 · {t('generateUX.createShare')}</span>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[#dce4ee] bg-[#f7f9fc] px-4 py-3 sm:min-w-[180px]">
+            <div><p className="text-xs text-slate-600">{t('generateUX.completion')}</p><p className="text-xl font-semibold tabular-nums text-[#202135]">{doneCount}<span className="text-sm font-normal text-slate-600"> / {records.length}</span></p></div>
+            <div className="text-sm font-semibold tabular-nums text-[#1b5bb6]">{records.length ? Math.round(doneCount / records.length * 100) : 0}%</div>
+          </div>
         </div>
       </header>
 
@@ -233,7 +229,7 @@ export default function Generate() {
             <button className="btn-gold w-full justify-center mt-3 text-sm py-2.5" onClick={() => generateAll()} disabled={!batch || !template || remaining === 0 || progress !== null}>
               {progress
                 ? <><Loader2 size={16} className="animate-spin" /> {t('generate.generating', { done: progress.done, total: progress.total })}</>
-                : <><Sparkles size={16} /> {t('generateUX.generateRemaining', { count: remaining })}</>}
+                : <><FilePlus2 size={16} /> {t('generateUX.generateRemaining', { count: remaining })}</>}
             </button>
             {progress && (
               <div className="mt-2 h-2 w-full rounded-full bg-brand-100 overflow-hidden">

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  FileSpreadsheet, FileText, CheckCircle2, Hourglass, ArrowRight, Sparkles,
+  FileSpreadsheet, FileText, CheckCircle2, Hourglass, ArrowRight, FilePlus2,
   LayoutTemplate, Wand2, FileUp, MousePointerClick, Plus,
 } from 'lucide-react'
 import { stats, listBatches, listHistory } from '@/db'
@@ -38,10 +38,10 @@ export default function Dashboard() {
             <h1 className="text-[28px] sm:text-[30px] font-semibold tracking-[-.045em] text-[#202135]">{t('dashboard.title')}</h1>
             <span className="rounded-md bg-[#efedff] px-2 py-1 text-[11px] font-semibold text-brand-700">{t('shell.localWorkspace')}</span>
           </div>
-          <p className="mt-0.5 text-[13px] text-[#85899a]">{t('dashboard.subtitle')}</p>
+          <p className="mt-0.5 text-[13px] text-[#526071]">{t('dashboard.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Link to="/generate" className="btn-ghost !rounded-full text-[12px]"><Sparkles size={15} /> {t('nav.generate')}</Link>
+          <Link to="/generate" className="btn-ghost !rounded-full text-[12px]"><FilePlus2 size={15} /> {t('nav.generate')}</Link>
           <Link to="/upload" className="btn-primary !rounded-full text-[12px]"><Plus size={15} /> {t('dashboard.ctaUpload')}</Link>
         </div>
       </div>
@@ -55,7 +55,7 @@ export default function Dashboard() {
               <div className="stat-num">{statsLoading ? '—' : value.toLocaleString(i18n.language === 'en' ? 'en-IN' : `${i18n.language}-IN`)}</div>
               <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${tint}`}><Icon size={17} strokeWidth={1.8} /></div>
             </div>
-            <div className="mt-3 flex items-center gap-1 text-[11px] text-[#979bad] group-hover:text-brand-600 transition-colors">{detail} <ArrowRight size={12} /></div>
+            <div className="mt-3 flex items-center gap-1 text-[11px] text-[#526071] group-hover:text-brand-600 transition-colors">{detail} <ArrowRight size={12} /></div>
           </Link>
         ))}
       </div>
@@ -63,7 +63,7 @@ export default function Dashboard() {
       <div className="grid xl:grid-cols-5 gap-5">
         <section className="card p-5 sm:p-6 xl:col-span-2">
           <div className="flex items-center justify-between gap-2">
-            <div><h2 className="text-[17px] font-semibold text-[#292a3d]">{t('dashboard.quickStart')}</h2><p className="mt-1 text-[12px] text-slate-400">{t('dashboard.quickStartHint')}</p></div>
+            <div><h2 className="text-[17px] font-semibold text-[#292a3d]">{t('dashboard.quickStart')}</h2><p className="mt-1 text-[12px] text-slate-600">{t('dashboard.quickStartHint')}</p></div>
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Wand2 size={18} /></span>
           </div>
           <ol className="mt-5 divide-y divide-[#f0f1f6]">
@@ -84,7 +84,7 @@ export default function Dashboard() {
 
         <section className="card overflow-hidden xl:col-span-3">
           <div className="flex items-center justify-between gap-2 px-5 sm:px-6 py-5 border-b border-[#f0f1f6]">
-            <div><h2 className="text-[17px] font-semibold text-[#292a3d]">{t('dashboard.recentBatches')}</h2><p className="mt-1 text-[12px] text-slate-400">{t('dashboard.recentHint')}</p></div>
+            <div><h2 className="text-[17px] font-semibold text-[#292a3d]">{t('dashboard.recentBatches')}</h2><p className="mt-1 text-[12px] text-slate-600">{t('dashboard.recentHint')}</p></div>
             <Link to="/upload" className="text-[12px] font-semibold text-brand-600 inline-flex items-center gap-1 hover:text-brand-800">{t('nav.upload')} <ArrowRight size={13} /></Link>
           </div>
           {batches.length === 0 ? (
@@ -96,8 +96,8 @@ export default function Dashboard() {
           ) : <ul className="divide-y divide-[#f1f2f6] px-5 sm:px-6">{batches.map(b => <li key={b.id}>
             <Link to="/generate" className="flex items-center gap-3.5 py-3.5 group">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eff1ff] text-brand-600"><FileSpreadsheet size={18} /></span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-[#373849] group-hover:text-brand-700">{b.filename}</span><span className="block text-[11px] text-[#a1a4b1]">{formatWhen(b.uploadedAt, i18n.language)} · {b.rowCount} {t('common.rows')}</span></span>
-              <span className="rounded-full bg-[#edfbf3] px-2.5 py-1 text-[11px] font-medium text-[#22a863]">{b.generatedCount}/{b.rowCount} ✓</span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-[#373849] group-hover:text-brand-700">{b.filename}</span><span className="block text-[11px] text-[#596579]">{formatWhen(b.uploadedAt, i18n.language)} · {b.rowCount} {t('common.rows')}</span></span>
+              <span className="rounded-full bg-[#edfbf3] px-2.5 py-1 text-[11px] font-medium text-[#187c37]">{b.generatedCount}/{b.rowCount} ✓</span>
               <ArrowRight size={14} className="text-slate-300" />
             </Link>
           </li>)}</ul>}
@@ -105,7 +105,7 @@ export default function Dashboard() {
             <div className="text-[12px] font-semibold text-[#45485a]">{t('dashboard.recentGenerated')}</div>
             {recent.length === 0 ? <div className="mt-2 space-y-2"><p className="text-[12px] text-slate-500">{t('dashboard.emptyGenerated')}</p><Link to={batches.length ? '/generate' : '/upload'} className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand-700 hover:underline">{t(batches.length ? 'dashboard.openGenerate' : 'dashboard.openBatches')} <ArrowRight size={13} /></Link></div>
               : <ul className="mt-2 space-y-2">{recent.map(r => <li key={r.id} className="flex items-center gap-2 text-[12px]">
-                <FileText size={14} className="text-brand-500 shrink-0" /><span className="truncate text-slate-600">{r.filename ?? r.data['Name'] ?? `Row ${r.rowNumber}`}</span><span className="ml-auto shrink-0 text-[11px] text-slate-400">{formatWhen(r.generatedAt, i18n.language)}</span>
+                <FileText size={14} className="text-brand-500 shrink-0" /><span className="truncate text-slate-600">{r.filename ?? r.data['Name'] ?? `Row ${r.rowNumber}`}</span><span className="ml-auto shrink-0 text-[11px] text-slate-600">{formatWhen(r.generatedAt, i18n.language)}</span>
               </li>)}</ul>}
           </div>
         </section>
