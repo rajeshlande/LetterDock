@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
+const origin = process.env.TEST_ORIGIN ?? 'http://127.0.0.1:4173'
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true, serviceWorkers: 'block' })
 await context.addInitScript(() => {
@@ -15,19 +16,19 @@ await context.addInitScript(() => {
 const page = await context.newPage()
 const errors = []
 page.on('pageerror', e => errors.push(e.message))
-await page.goto('http://127.0.0.1:4173/letter/#/upload', { waitUntil: 'domcontentloaded' })
+await page.goto(`${origin}/LetterDock/#/upload`, { waitUntil: 'domcontentloaded' })
 await page.getByRole('button', { name: /demo/i }).click({ timeout: 120000 })
-await page.goto('http://127.0.0.1:4173/letter/#/templates', { waitUntil: 'domcontentloaded' })
+await page.goto(`${origin}/LetterDock/#/templates`, { waitUntil: 'domcontentloaded' })
 await page.getByText('Appointment Letter (English)').first().waitFor({ timeout: 120000 })
 // Editor roundtrip tests persistent template fields and per-row preview.
-await page.goto('http://127.0.0.1:4173/letter/#/templates/new', { waitUntil: 'domcontentloaded' })
+await page.goto(`${origin}/LetterDock/#/templates/new`, { waitUntil: 'domcontentloaded' })
 await page.locator('#wa-col').waitFor({ timeout: 120000 })
 await page.locator('#wa-col').fill('Phone')
 await page.locator('#wa-tpl-message').fill('Dear {{Name}}, your letter from {{company_name}} is ready.')
 await page.getByRole('button', { name: 'Preview', exact: true }).first().click()
 await page.getByText('Message preview for sample row').first().waitFor()
 assert.match(await page.locator('body').innerText(), /Dear .*your letter from/)
-await page.goto('http://127.0.0.1:4173/letter/#/generate', { waitUntil: 'domcontentloaded' })
+await page.goto(`${origin}/LetterDock/#/generate`, { waitUntil: 'domcontentloaded' })
 await page.getByRole('button', { name: /Generate remaining/i }).click({ timeout: 120000 })
 await page.getByRole('button', { name: 'WhatsApp' }).first().waitFor({ timeout: 120000 })
 await page.getByRole('button', { name: 'WhatsApp' }).first().click()
@@ -54,7 +55,7 @@ assert.equal(new URL(chats[0]).searchParams.get('text'), message)
 await page.getByRole('button', { name: 'I sent it' }).click()
 await page.getByText('Marked sent by you · unverified').first().waitFor()
 await page.getByRole('button', { name: 'Close' }).click()
-await page.goto('http://127.0.0.1:4173/letter/#/history', { waitUntil: 'domcontentloaded' })
+await page.goto(`${origin}/LetterDock/#/history`, { waitUntil: 'domcontentloaded' })
 await page.getByRole('button', { name: 'WhatsApp' }).first().click({ timeout: 120000 })
 await page.locator('#wa-message').waitFor()
 assert.match(await page.locator('#wa-message').inputValue(), /Hello [^\n]+\nPlease find your appointment letter attached/)

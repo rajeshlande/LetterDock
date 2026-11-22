@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Lettera Bulk",
+    "title": "LetterDock",
     "tagline": "Excel in · One PDF per row out"
   },
   "nav": {
@@ -180,8 +180,8 @@
     "alignCenter": "Center",
     "alignRight": "Right",
     "installApp": "Install app",
-    "installHint": "Install Lettera Bulk on your device. After one online load, the app and its PDF/Excel tools are available offline; your letters stay in this browser.",
-    "installNow": "Install Lettera Bulk",
+    "installHint": "Install LetterDock on your device. After one online load, the app and its PDF/Excel tools are available offline; your letters stay in this browser.",
+    "installNow": "Install LetterDock",
     "installIOS": "On iPhone or iPad: Safari → Share → Add to Home Screen. On other browsers, use the install option in the address bar/menu."
   },
   "lang": {

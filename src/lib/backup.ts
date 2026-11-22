@@ -12,7 +12,7 @@ const columns = {
 } as const
 export type BackupTable = keyof typeof columns
 export type BackupData = { [K in BackupTable]: Record<string, string | number | null>[] }
-export interface BackupFile { format: 'lettera-workspace'; version: 1; exportedAt: string; data: BackupData; sha256: string }
+export interface BackupFile { format: 'letterdock-workspace'; version: 1; exportedAt: string; data: BackupData; sha256: string }
 const names = Object.keys(columns) as BackupTable[]
 const encoder = new TextEncoder()
 async function hash(data: BackupData) {
@@ -28,14 +28,15 @@ export async function exportBackup(): Promise<BackupFile> {
     // Columns are hardcoded; the JSON payload contains the complete local workspace.
     Object.assign(data, { [table]: rows })
   }
-  return { format: 'lettera-workspace', version: 1, exportedAt: new Date().toISOString(), data, sha256: await hash(data) }
+  return { format: 'letterdock-workspace', version: 1, exportedAt: new Date().toISOString(), data, sha256: await hash(data) }
 }
 
 export async function parseBackup(text: string): Promise<BackupFile> {
   const doc: unknown = JSON.parse(text)
   if (!doc || typeof doc !== 'object') throw new Error('Invalid backup file')
   const backup = doc as BackupFile
-  if (backup.format !== 'lettera-workspace' || backup.version !== 1 || !backup.data || typeof backup.data !== 'object') throw new Error('Unsupported backup format/version')
+  // Accept v1 exports from before the rename without changing their schema.
+  if (!['letterdock-workspace', 'lettera-workspace'].includes(backup.format) || backup.version !== 1 || !backup.data || typeof backup.data !== 'object') throw new Error('Unsupported backup format/version')
   if (!backup.exportedAt || !Number.isFinite(Date.parse(backup.exportedAt))) throw new Error('Missing export date')
   for (const table of names) {
     const rows = backup.data[table]
@@ -94,7 +95,7 @@ export function downloadBackup(backup: BackupFile) {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `lettera-workspace-${backup.exportedAt.slice(0, 10)}.json`
+  link.download = `letterdock-workspace-${backup.exportedAt.slice(0, 10)}.json`
   document.body.appendChild(link)
   link.click(); link.remove()
   setTimeout(() => URL.revokeObjectURL(url), 60000)

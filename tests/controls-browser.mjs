@@ -6,7 +6,8 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 900 
 const page = await context.newPage()
 const errors = []
 page.on('pageerror', e => errors.push(e.message))
-const url = 'http://127.0.0.1:4173/letter/#/generate'
+const origin = process.env.TEST_ORIGIN ?? 'http://127.0.0.1:4173'
+const url = `${origin}/LetterDock/#/generate`
 await page.goto(url)
 const aside = page.locator('[data-testid="desktop-sidebar"]')
 await aside.waitFor({ timeout: 120000 })
@@ -25,11 +26,11 @@ await page.setViewportSize({ width: 390, height: 844 })
 assert.equal(await aside.isVisible(), false)
 assert.equal(await page.locator('nav.fixed').isVisible(), true)
 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
-// Test a locally served SVG that works under the /letter/ Pages base path.
-const icon = await context.request.get('http://127.0.0.1:4173/letter/whatsapp-color.svg')
+// Test a locally served SVG that works under the /LetterDock/ Pages base path.
+const icon = await context.request.get(`${origin}/LetterDock/whatsapp-color.svg`)
 assert.equal(icon.status(), 200)
 assert.match(await icon.text(), /<svg[\s>]/)
-await page.goto('http://127.0.0.1:4173/letter/#/upload')
+await page.goto(`${origin}/LetterDock/#/upload`)
 await page.getByRole('button', { name: /demo/i }).click({ timeout: 120000 })
 await page.waitForURL(/#\/generate/)
 await page.getByText('Showing 6 of 6').waitFor({ timeout: 120000 })

@@ -1,13 +1,15 @@
 {
-  "name": "bulk-letter-generator",
+  "name": "letterdock",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:db": "node tests/whatsapp-db.mjs",
+    "verify": "npm run lint && npm run test:db && npm run build"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.17",

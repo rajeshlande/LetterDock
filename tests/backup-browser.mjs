@@ -8,7 +8,8 @@ const page = await ctx.newPage()
 const errors = []
 page.on('pageerror', e => errors.push(e.message))
 page.on('dialog', d => d.accept())
-const base = 'http://127.0.0.1:4173/letter/#/'
+const origin = process.env.TEST_ORIGIN ?? 'http://127.0.0.1:4173'
+const base = `${origin}/LetterDock/#/`
 await page.goto(base + 'upload')
 await page.getByRole('button', { name: /demo/i }).click({ timeout: 120000 })
 await page.waitForURL(/#\/generate/, { timeout: 120000 })
@@ -27,7 +28,7 @@ const save = async () => {
   return JSON.parse(readFileSync(await (await dl).path(), 'utf8'))
 }
 const backup = await save()
-assert.equal(backup.format, 'lettera-workspace')
+assert.equal(backup.format, 'letterdock-workspace')
 assert.ok(backup.data.templates.length >= 3)
 assert.equal(backup.data.batches.length, 1)
 assert.equal(backup.data.records.length, 6)
@@ -35,6 +36,8 @@ assert.ok(backup.data.generated_pdfs.length > 0)
 assert.equal(backup.data.whatsapp_status.length, 1)
 const input = page.locator('input[type=file][accept*=json]')
 const file = { name: 'workspace.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) }
+const legacy = { ...backup, format: 'lettera-workspace' }
+const legacyFile = { name: 'legacy-workspace.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(legacy)) }
 // Add another batch, then merge old backup: no duplicate rows or lost current-only batch.
 await page.goto(base + 'upload')
 await page.getByRole('button', { name: /demo/i }).click({ timeout: 120000 })
@@ -44,7 +47,7 @@ await page.getByRole('button', { name: 'WhatsApp' }).first().click({ timeout: 12
 await page.getByRole('button', { name: 'Not sent / failed' }).click()
 await page.getByText('Not sent / failed · reported').first().waitFor()
 await page.goto(base + 'settings')
-await input.setInputFiles(file)
+await input.setInputFiles(legacyFile)
 await page.getByText('Valid backup ready to restore').waitFor({ timeout: 120000 })
 await page.getByRole('radio', { name: /Merge into current workspace/ }).check()
 await page.getByRole('checkbox', { name: /I understand this changes data/ }).check()

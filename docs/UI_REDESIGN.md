@@ -1,4 +1,4 @@
-# UI adaptation — Relay reference → Lettera Bulk
+# UI adaptation — Relay reference → LetterDock
 
 Reference: user-supplied light customer dashboard screenshot. Adapt its visual grammar to the letter workflow; do not copy its customer dataset or unused controls.
 

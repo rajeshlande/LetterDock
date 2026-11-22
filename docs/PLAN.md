@@ -1,4 +1,4 @@
-# Bulk Letter Generator — Implementation Plan
+# LetterDock — Implementation Plan
 
 ## 1. Overview
 A client-side web app for generating **one PDF per Excel row** in bulk. Predefined
@@ -86,7 +86,7 @@ Migrations via drizzle-kit; seeded with one default "Welcome Letter"-style gener
 
 ## 7. Project structure
 ```
-bulk-letter-generator/
+LetterDock/
   src/
     main.tsx, App.tsx, routes.tsx, i18n.ts
     locales/      (en.json, mr.json, hi.json)

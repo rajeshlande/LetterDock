@@ -67,6 +67,7 @@ CREATE INDEX IF NOT EXISTS idx_records_batch ON records(batch_id);
 CREATE INDEX IF NOT EXISTS idx_records_status ON records(status);
 `
 
+// Preserve the original IndexedDB directory across rebranding; changing it would orphan existing workspaces.
 export const db = new PGlite('idb://lettera-bulk-db')
 
 let readyPromise: Promise<void> | null = null

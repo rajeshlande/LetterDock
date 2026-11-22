@@ -2,6 +2,21 @@
 
 All notable project changes are tracked here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- Reserved for upcoming changes; add entries here before each release.
+
+## [0.7.0] - 2026-11-22
+
+### Changed
+- Rebranded the UI, PWA metadata, package and documentation as LetterDock; preserved the existing IndexedDB directory to avoid losing local data.
+- New backup exports use the LetterDock identifier, while older v1 backups remain importable.
+- Prepared the exact `rajeshlande/LetterDock` GitHub Pages path and a verification-gated deployment workflow.
+
+### Added
+- Standardized README, contributing/release guides and documented Git-bundle push workflow.
+
 ## [0.6.0] - 2026-11-22
 
 ### Changed

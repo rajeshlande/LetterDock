@@ -1,4 +1,4 @@
-# Agent guide — Lettera Bulk
+# Agent guide — LetterDock
 
 ## Project boundaries
 
@@ -8,7 +8,7 @@
 - UI strings live in `src/locales/en.json`, `mr.json`, and `hi.json`. Update all three together.
 - Templates are persisted in PGlite. When changing template fields, migrate existing IndexedDB data with `ADD COLUMN IF NOT EXISTS` and preserve old defaults.
 - GitHub Pages uses `HashRouter` and `VITE_BASE_PATH`; don't hardcode asset paths to `/`.
-- Run `npm run build` after changes. Test with `VITE_BASE_PATH=/letter/ npm run build` before changing deployment behavior.
+- Run `npm run verify` after changes. Test with `VITE_BASE_PATH=/LetterDock/ npm run build` before changing deployment behavior.
 
 ## Project-local agent skills
 

@@ -13,8 +13,8 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         id: base,
-        name: 'Lettera Bulk — Excel to PDF Letters',
-        short_name: 'Lettera Bulk',
+        name: 'LetterDock — Excel to PDF Letters',
+        short_name: 'LetterDock',
         description: 'Create individual English, Marathi and Hindi PDF letters from Excel records.',
         start_url: base,
         scope: base,

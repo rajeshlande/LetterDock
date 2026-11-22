@@ -112,9 +112,9 @@ export default function Layout() {
         <aside data-testid="desktop-sidebar" data-theme={sidebarDark ? 'dark' : 'light'} data-collapsed={sidebarCollapsed} data-ready={sidebarReady}
           className={clsx('hidden lg:flex shrink-0 flex-col border-r transition-[width,background-color] duration-200', sidebarCollapsed ? 'w-[78px]' : 'w-[236px]', sidebarDark ? 'bg-[#353944] border-[#4b505c] text-white' : 'bg-white border-[#ececf4] text-[#24293a]')}>
           <div className={clsx('flex items-center gap-2.5 py-5', sidebarCollapsed ? 'justify-center px-2' : 'px-5')}>
-            <Link to="/" title={sidebarCollapsed ? 'Lettera Bulk' : undefined} aria-label="Lettera Bulk" className="flex min-w-0 items-center gap-2.5 focus-visible:ring-2 focus-visible:ring-[#6eaaff]">
+            <Link to="/" title={sidebarCollapsed ? 'LetterDock' : undefined} aria-label="LetterDock" className="flex min-w-0 items-center gap-2.5 focus-visible:ring-2 focus-visible:ring-[#6eaaff]">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#3479ed] text-white shadow-[0_5px_13px_rgba(52,121,237,.25)]"><FileStack size={20} strokeWidth={2.2} /></span>
-              {!sidebarCollapsed && <span className={clsx('font-sans text-[19px] font-semibold tracking-[-.04em] whitespace-nowrap', sidebarDark ? 'text-white' : 'text-[#1f2030]')}>Lettera <span className={sidebarDark ? 'text-[#83b7ff]' : 'text-[#3479ed]'}>Bulk</span></span>}
+              {!sidebarCollapsed && <span className={clsx('font-sans text-[19px] font-semibold tracking-[-.04em] whitespace-nowrap', sidebarDark ? 'text-white' : 'text-[#1f2030]')}>LetterDock</span>}
             </Link>
           </div>
           <div className={clsx('mx-3 mb-4 flex items-center rounded-xl border px-3 py-2.5 text-[11px] font-semibold', sidebarCollapsed && 'justify-center !px-1', sidebarDark ? 'bg-white/10 border-white/10 text-[#e5e8f2]' : 'bg-[#f7f9ff] border-[#e9edf6] text-[#4c5061]')}>
@@ -143,7 +143,7 @@ export default function Layout() {
         <div className="min-w-0 flex-1 flex flex-col">
           {/* Header follows the reference: quiet context on the left, useful search/actions on the right. */}
           <header className="flex flex-wrap items-center gap-3 border-b border-[#f0f0f6] bg-white px-4 sm:px-7 py-3.5 min-h-[76px]">
-            <Link to="/" className="lg:hidden inline-flex items-center gap-2 font-semibold tracking-tight text-[#25253b]"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white"><FileStack size={18} /></span>Lettera Bulk</Link>
+            <Link to="/" className="lg:hidden inline-flex items-center gap-2 font-semibold tracking-tight text-[#25253b]"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white"><FileStack size={18} /></span>LetterDock</Link>
             <div className="hidden lg:block min-w-0 mr-auto">
               <div className="text-[11px] font-medium text-slate-400">{t('shell.workspace')}</div>
               <div className="text-[14px] font-semibold text-[#333447]">{t(`nav.${current.key}`)}</div>
