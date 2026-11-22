@@ -82,6 +82,6 @@ In the repository's **Settings → Pages**, choose **Build and deployment → So
 
 - Architecture: React + TypeScript + Vite + Tailwind; PGlite/IndexedDB persistence; TipTap editor; pdfmake PDFs; Workbox PWA. All UI labels should be updated together in `src/locales/{en,mr,hi}.json`.
 - Source map: `src/pages/` workflows, `src/db/` schema/migrations, `src/lib/` merging/PDF/backup, `src/components/` UI. Tests are under `tests/`.
-- [Contributing](CONTRIBUTING.md) describes verification and compatibility requirements. [Release guide](docs/RELEASING.md) defines semantic versioning, changelog entries, tags and bundle updates. [AGENTS.md](AGENTS.md) contains project-specific agent guidance.
+- [Contributing](CONTRIBUTING.md) describes verification and compatibility requirements. [Release guide](docs/RELEASING.md) defines semantic versioning, changelog entries, tags and bundle updates. [AGENTS.md](AGENTS.md) contains project-specific agent guidance. The [Unslop UI audit](docs/UNSLOP_AUDIT.md) documents a scoped design review and proposed direction; it does not change the UI.
 - Fonts and their OFL notices are under `licenses/fonts/`. The WhatsApp logo's source and trademark notes are in [icon credits](docs/ICON_CREDITS.md); other UI icons use Lucide.
 - **Code license:** no project-wide license is declared. Do not assume rights beyond those granted separately for bundled third-party assets.

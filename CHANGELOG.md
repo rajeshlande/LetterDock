@@ -5,7 +5,7 @@ All notable project changes are tracked here. The format follows [Keep a Changel
 ## [Unreleased]
 
 ### Added
-- Reserved for upcoming changes; add entries here before each release.
+- Attributed Unslop design guidance and a scoped UI audit in `docs/UNSLOP_AUDIT.md` (recommendations only; no UI redesign in this entry).
 
 ## [0.7.0] - 2026-11-22
 
