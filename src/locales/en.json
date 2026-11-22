@@ -48,7 +48,10 @@
     "quickStart": "Quick start",
     "step1": "Upload your Excel file",
     "step2": "Pick or edit a letter template",
-    "step3": "Generate & download one PDF per row"
+    "step3": "Generate & download one PDF per row",
+    "viewDetails": "View details",
+    "quickStartHint": "Three steps to your finished letters.",
+    "recentHint": "Your latest Excel imports."
   },
   "upload": {
     "title": "Upload Excel",
@@ -180,5 +183,14 @@
     "en": "English",
     "mr": "मराठी",
     "hi": "हिन्दी"
+  },
+  "shell": {
+    "main": "MAIN",
+    "workspace": "WORKSPACE",
+    "localWorkspace": "Local workspace",
+    "onThisDevice": "On this device",
+    "navigation": "Navigation",
+    "search": "Search letters…",
+    "newBatch": "New batch"
   }
 }

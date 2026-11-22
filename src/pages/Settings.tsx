@@ -111,7 +111,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-brand-950 flex items-center gap-2"><SettingsIcon className="text-gold-500" /> {t('settings.title')}</h1>
+        <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-.035em] text-brand-950 flex items-center gap-2"><SettingsIcon className="text-gold-500" /> {t('settings.title')}</h1>
         <p className="mt-1 text-sm text-slate-600">{t('settings.subtitle')}</p>
       </div>
 

@@ -149,13 +149,13 @@ export default function Generate() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-brand-950 flex items-center gap-2"><Sparkles className="text-gold-500" /> {t('generate.title')}</h1>
+        <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-.035em] text-brand-950 flex items-center gap-2"><Sparkles className="text-gold-500" /> {t('generate.title')}</h1>
         <p className="mt-1 text-sm text-slate-600">{t('generate.subtitle')}</p>
       </div>
 
-      <div className="grid lg:grid-cols-5 gap-5">
+      <div className="space-y-5">
         {/* ===== Left rail: batch + template pickers ===== */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="grid md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_260px] gap-4 items-start">
           <section className="card p-4">
             <div className="label">{t('generate.selectBatch')}</div>
             {batches.length === 0 ? (
@@ -205,27 +205,27 @@ export default function Generate() {
           </section>
 
           {/* Action panel */}
-          <div className="card p-4 bg-brand-950 text-white border-brand-900">
-            <div className="text-[10px] uppercase tracking-[0.2em] text-gold-400 font-bold">{doneCount}/{records.length}</div>
-            <div className="mt-1 text-sm font-semibold text-slate-100">{batch?.filename ?? '—'}</div>
+          <div className="card p-4 bg-[#f2f0ff] !border-[#e8e3ff] text-[#2d2b47]">
+            <div className="text-[10px] uppercase tracking-[0.13em] text-brand-600 font-bold">{doneCount}/{records.length}</div>
+            <div className="mt-1 text-sm font-semibold text-[#414259]">{batch?.filename ?? '—'}</div>
             <button className="btn-gold w-full justify-center mt-3 text-sm py-2.5" onClick={generateAll} disabled={!batch || !template || records.length === 0 || progress !== null}>
               {progress
                 ? <><Loader2 size={16} className="animate-spin" /> {t('generate.generating', { done: progress.done, total: progress.total })}</>
                 : <><Sparkles size={16} /> {t('generate.generateAll', { count: records.length })}</>}
             </button>
             {progress && (
-              <div className="mt-2 h-2 w-full rounded-full bg-white/10 overflow-hidden">
-                <div className="h-full bg-gold-400 transition-all duration-200" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
+              <div className="mt-2 h-2 w-full rounded-full bg-brand-100 overflow-hidden">
+                <div className="h-full bg-brand-500 transition-all duration-200" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
               </div>
             )}
-            <button className="btn w-full justify-center mt-2 bg-white/10 text-white border border-white/20 hover:bg-white/20 text-xs" onClick={downloadZip} disabled={doneCount === 0 || busyRow === '__zip__'}>
+            <button className="btn-ghost w-full justify-center mt-2 text-xs" onClick={downloadZip} disabled={doneCount === 0 || busyRow === '__zip__'}>
               {busyRow === '__zip__' ? <Loader2 size={15} className="animate-spin" /> : <Archive size={15} />} {t('generate.zipAll')}
             </button>
           </div>
         </div>
 
         {/* ===== Records table ===== */}
-        <div className="lg:col-span-3">
+        <div className="min-w-0">
           <div className="card overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2.5 bg-slate-50">
               <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{t('generate.records')}</div>
@@ -241,7 +241,7 @@ export default function Generate() {
                   </tr></thead>
                   <tbody>
                     {records.map(rec => (
-                      <tr key={rec.id} className="odd:bg-white even:bg-slate-50/50 hover:bg-brand-50/40">
+                      <tr key={rec.id} className="bg-white hover:bg-brand-50/40">
                         <td className="td font-mono text-[11px] text-slate-500">{rec.rowNumber}</td>
                         <td className="td">
                           <div className="text-[13px] font-semibold text-slate-800 max-w-[180px] truncate">{primaryOf(rec)}</div>

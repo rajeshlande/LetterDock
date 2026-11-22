@@ -36,7 +36,7 @@ export default function Templates() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-brand-950">{t('templates.title')}</h1>
+          <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-.035em] text-brand-950">{t('templates.title')}</h1>
           <p className="mt-1 text-sm text-slate-600 max-w-2xl">{t('templates.subtitle')}</p>
         </div>
         <Link to="/templates/new" className="btn-primary"><Plus size={17} /> {t('templates.new')}</Link>
@@ -56,7 +56,7 @@ export default function Templates() {
                 <div className="mt-3 flex items-start gap-3">
                   <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-800 border border-brand-100"><FileText size={20} /></div>
                   <div className="min-w-0">
-                    <h2 className="font-serif font-bold text-brand-950 leading-snug group-hover:text-brand-700 transition-colors">{tpl.name}</h2>
+                    <h2 className="font-sans font-semibold text-brand-950 leading-snug group-hover:text-brand-700 transition-colors">{tpl.name}</h2>
                     <div className="mt-0.5 text-[11px] text-slate-400">{t('templates.updated', { when: formatWhen(tpl.updatedAt, i18n.language) })}</div>
                   </div>
                 </div>

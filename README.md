@@ -60,3 +60,7 @@ The Pages build determines its own Vite base path from the repository name, incl
 ## Version control and agent guidance
 
 This project has a local Git repository and a [changelog](CHANGELOG.md). No remote is set until you add one. [AGENTS.md](AGENTS.md) contains project-specific coding guidance; [docs/AGENT_SKILLS.md](docs/AGENT_SKILLS.md) lists the curated third-party agent skills and their licenses. The skills are guidance files, **not** runtime app features.
+
+## Interface
+
+The workspace UI is adapted from a supplied light dashboard reference: a lavender canvas, rounded white shell, grouped sidebar, compact metric cards, clean record tables, and mobile navigation. The header search filters letter history; it does not search source Excel files that have not been imported. Design notes are in [docs/UI_REDESIGN.md](docs/UI_REDESIGN.md).

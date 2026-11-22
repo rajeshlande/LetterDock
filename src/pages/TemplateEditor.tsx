@@ -138,7 +138,7 @@ export default function TemplateEditor() {
       {/* Header bar */}
       <div className="sticky top-0 lg:top-4 z-20 -mx-4 sm:mx-0 px-4 sm:px-3 py-2 bg-slate-100/85 backdrop-blur rounded-none sm:rounded-xl border-b sm:border border-slate-200 flex items-center gap-2 flex-wrap">
         <Link to="/templates" className="btn-icon" aria-label={t('common.back')}><ArrowLeft size={18} /></Link>
-        <div className="font-serif font-bold text-brand-950 hidden sm:block">{isNew ? t('editor.newTitle') : t('editor.editTitle')}</div>
+        <div className="font-sans font-semibold text-brand-950 hidden sm:block">{isNew ? t('editor.newTitle') : t('editor.editTitle')}</div>
         <div className="ml-auto flex items-center gap-2">
           <LanguageChip language={form.language} />
           {missing.length > 0

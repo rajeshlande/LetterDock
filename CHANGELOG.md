@@ -2,6 +2,15 @@
 
 All notable project changes are tracked here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.0] - 2026-11-22
+
+### Changed
+- Redesigned the workspace around the supplied light dashboard reference: lavender canvas, rounded white shell, slim grouped sidebar, violet action accents, compact metric cards, refined tables, and responsive navigation.
+- Reworked the Generate page so record actions fit in a full-width table instead of clipping in a narrow column.
+
+### Added
+- Functional header search that opens filtered letter history; trilingual labels and reduced-motion styling.
+
 ## [0.1.0] - 2026-11-22
 
 ### Added

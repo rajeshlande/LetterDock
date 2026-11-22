@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   FileSpreadsheet, FileText, CheckCircle2, Hourglass, ArrowRight, Sparkles,
-  LayoutTemplate, Wand2, FileUp, MousePointerClick,
+  LayoutTemplate, Wand2, FileUp, MousePointerClick, Plus,
 } from 'lucide-react'
 import { stats, listBatches, listHistory } from '@/db'
 import type { BatchWithStats, HistoryItem } from '@/types'
@@ -12,7 +12,6 @@ import i18n from '@/i18n'
 
 export default function Dashboard() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const [s, setS] = useState({ templates: 0, batches: 0, generated: 0, pending: 0 })
   const [statsLoading, setStatsLoading] = useState(true)
   const [batches, setBatches] = useState<BatchWithStats[]>([])
@@ -25,108 +24,91 @@ export default function Dashboard() {
   }, [])
 
   const cards = [
-    { label: t('dashboard.templates'), value: s.templates, icon: LayoutTemplate, tint: 'bg-violet-100 text-violet-700' },
-    { label: t('dashboard.batches'), value: s.batches, icon: FileSpreadsheet, tint: 'bg-sky-100 text-sky-700' },
-    { label: t('dashboard.generated'), value: s.generated, icon: CheckCircle2, tint: 'bg-emerald-100 text-emerald-700' },
-    { label: t('dashboard.pending'), value: s.pending, icon: Hourglass, tint: 'bg-amber-100 text-amber-700' },
+    { label: t('dashboard.templates'), value: s.templates, icon: LayoutTemplate, tint: 'bg-[#f0edff] text-[#6a55e9]', to: '/templates' },
+    { label: t('dashboard.batches'), value: s.batches, icon: FileSpreadsheet, tint: 'bg-[#eef7ff] text-[#4a93d8]', to: '/upload' },
+    { label: t('dashboard.generated'), value: s.generated, icon: CheckCircle2, tint: 'bg-[#e9fbf1] text-[#21b96b]', to: '/history' },
+    { label: t('dashboard.pending'), value: s.pending, icon: Hourglass, tint: 'bg-[#fff5e9] text-[#eea638]', to: '/generate' },
   ]
 
   return (
     <div className="space-y-6">
-      {/* Hero */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-950 via-brand-800 to-brand-700 text-white p-6 sm:p-8 shadow-card">
-        <svg className="pointer-events-none absolute -right-10 -top-12 h-64 w-64 opacity-15" viewBox="0 0 200 200" fill="none">
-          <rect x="30" y="10" width="140" height="180" rx="8" stroke="#d4a437" strokeWidth="6" />
-          <line x1="55" y1="60" x2="145" y2="60" stroke="#d4a437" strokeWidth="5" />
-          <line x1="55" y1="90" x2="145" y2="90" stroke="#ffffff" strokeWidth="4" />
-          <line x1="55" y1="115" x2="145" y2="115" stroke="#ffffff" strokeWidth="4" />
-          <line x1="55" y1="140" x2="110" y2="140" stroke="#ffffff" strokeWidth="4" />
-        </svg>
-        <div className="relative">
-          <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold-400">{t('app.tagline')}</div>
-          <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-bold">{t('dashboard.title')}</h1>
-          <p className="mt-2 max-w-xl text-sm sm:text-[15px] text-brand-100">{t('dashboard.subtitle')}</p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <button onClick={() => navigate('/upload')} className="btn-gold"><FileUp size={16} /> {t('dashboard.ctaUpload')}</button>
-            <button onClick={() => navigate('/generate')} className="btn bg-white/10 text-white border border-white/25 hover:bg-white/20"><Sparkles size={16} /> {t('nav.generate')}</button>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-[28px] sm:text-[30px] font-semibold tracking-[-.045em] text-[#202135]">{t('dashboard.title')}</h1>
+            <span className="rounded-md bg-[#efedff] px-2 py-1 text-[11px] font-semibold text-brand-700">{t('shell.localWorkspace')}</span>
           </div>
+          <p className="mt-0.5 text-[13px] text-[#85899a]">{t('dashboard.subtitle')}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link to="/generate" className="btn-ghost !rounded-full text-[12px]"><Sparkles size={15} /> {t('nav.generate')}</Link>
+          <Link to="/upload" className="btn-primary !rounded-full text-[12px]"><Plus size={15} /> {t('dashboard.ctaUpload')}</Link>
         </div>
       </div>
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {cards.map(({ label, value, icon: Icon, tint }) => (
-          <div key={label} className="card p-4 sm:p-5">
-            <div className={`inline-flex h-9 w-9 items-center justify-center rounded-lg ${tint}`}><Icon size={18} /></div>
-            <div className="stat-num mt-3">{statsLoading ? "—" : value}</div>
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mt-0.5">{label}</div>
-          </div>
+      {/* Compact metric row: labels on top, values below, quiet icon at right. */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
+        {cards.map(({ label, value, icon: Icon, tint, to }) => (
+          <Link to={to} key={label} className="card group block p-4 sm:p-5 transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-500">
+            <div className="text-[12px] font-medium text-[#5c6071]">{label}</div>
+            <div className="mt-2.5 flex items-center justify-between gap-2">
+              <div className="stat-num">{statsLoading ? '—' : value.toLocaleString(i18n.language === 'en' ? 'en-IN' : `${i18n.language}-IN`)}</div>
+              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${tint}`}><Icon size={17} strokeWidth={1.8} /></div>
+            </div>
+            <div className="mt-3 flex items-center gap-1 text-[11px] text-[#979bad] group-hover:text-brand-600 transition-colors">{t('dashboard.viewDetails')} <ArrowRight size={12} /></div>
+          </Link>
         ))}
       </div>
 
-      <div className="grid lg:grid-cols-5 gap-6">
-        {/* Quick start */}
-        <div className="card p-5 lg:col-span-2">
-          <div className="flex items-center gap-2 text-brand-900 font-bold"><Wand2 size={17} className="text-gold-500" /> {t('dashboard.quickStart')}</div>
-          <ol className="mt-4 space-y-4">
+      <div className="grid xl:grid-cols-5 gap-5">
+        <section className="card p-5 sm:p-6 xl:col-span-2">
+          <div className="flex items-center justify-between gap-2">
+            <div><h2 className="text-[17px] font-semibold text-[#292a3d]">{t('dashboard.quickStart')}</h2><p className="mt-1 text-[12px] text-slate-400">{t('dashboard.quickStartHint')}</p></div>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Wand2 size={18} /></span>
+          </div>
+          <ol className="mt-5 divide-y divide-[#f0f1f6]">
             {[
-              { n: 1, text: t('dashboard.step1'), icon: FileSpreadsheet, to: '/upload' },
-              { n: 2, text: t('dashboard.step2'), icon: FileText, to: '/templates' },
-              { n: 3, text: t('dashboard.step3'), icon: MousePointerClick, to: '/generate' },
-            ].map(({ n, text, icon: Icon, to }) => (
-              <li key={n}>
-                <Link to={to} className="flex items-center gap-3 group">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-800 text-white text-sm font-bold group-hover:bg-gold-500 group-hover:text-brand-950 transition-colors">{n}</span>
-                  <Icon size={17} className="text-slate-400 shrink-0" />
-                  <span className="text-sm text-slate-700 group-hover:text-brand-900 font-medium">{text}</span>
-                  <ArrowRight size={14} className="ml-auto text-slate-300 group-hover:text-brand-700 transition-all group-hover:translate-x-0.5" />
-                </Link>
-              </li>
-            ))}
+              { n: '01', text: t('dashboard.step1'), icon: FileUp, to: '/upload' },
+              { n: '02', text: t('dashboard.step2'), icon: FileText, to: '/templates' },
+              { n: '03', text: t('dashboard.step3'), icon: MousePointerClick, to: '/generate' },
+            ].map(({ n, text, icon: Icon, to }) => <li key={n}>
+              <Link to={to} className="flex items-center gap-3 py-4 group rounded-lg focus-visible:outline-2 focus-visible:outline-brand-500">
+                <span className="text-[11px] font-semibold text-brand-500">{n}</span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f5f5fb] text-[#6e7182] group-hover:bg-brand-50 group-hover:text-brand-600"><Icon size={16} /></span>
+                <span className="text-[13px] font-medium text-[#484b5b] group-hover:text-brand-700">{text}</span>
+                <ArrowRight size={14} className="ml-auto shrink-0 text-slate-300 group-hover:text-brand-600" />
+              </Link>
+            </li>)}
           </ol>
-        </div>
+        </section>
 
-        {/* Recent batches */}
-        <div className="card p-5 lg:col-span-3">
-          <div className="flex items-center justify-between">
-            <div className="font-bold text-brand-900">{t('dashboard.recentBatches')}</div>
-            <Link to="/upload" className="text-xs font-semibold text-brand-700 hover:text-brand-900 inline-flex items-center gap-1">{t('dashboard.ctaUpload')} <ArrowRight size={12} /></Link>
+        <section className="card overflow-hidden xl:col-span-3">
+          <div className="flex items-center justify-between gap-2 px-5 sm:px-6 py-5 border-b border-[#f0f1f6]">
+            <div><h2 className="text-[17px] font-semibold text-[#292a3d]">{t('dashboard.recentBatches')}</h2><p className="mt-1 text-[12px] text-slate-400">{t('dashboard.recentHint')}</p></div>
+            <Link to="/upload" className="text-[12px] font-semibold text-brand-600 inline-flex items-center gap-1 hover:text-brand-800">{t('nav.upload')} <ArrowRight size={13} /></Link>
           </div>
           {batches.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-500 bg-slate-50 rounded-lg p-4 border border-dashed border-slate-200">{t('dashboard.emptyBatches')}</p>
-          ) : (
-            <ul className="mt-3 divide-y divide-slate-100">
-              {batches.map(b => (
-                <li key={b.id}>
-                  <Link to="/generate" className="flex items-center gap-3 py-2.5 hover:bg-slate-50 rounded-lg px-2 -mx-2">
-                    <FileSpreadsheet size={17} className="text-emerald-600 shrink-0" />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-slate-800 truncate">{b.filename}</span>
-                      <span className="block text-[11px] text-slate-500">{formatWhen(b.uploadedAt, i18n.language)}</span>
-                    </span>
-                    <span className="ml-auto text-[11px] font-semibold text-slate-600 whitespace-nowrap">{b.generatedCount}/{b.rowCount} · {t('common.status.generated')}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="mt-4 pt-4 border-t border-slate-100">
-            <div className="font-bold text-brand-900 text-sm">{t('dashboard.recentGenerated')}</div>
-            {recent.length === 0 ? (
-              <p className="mt-2 text-sm text-slate-500">{t('dashboard.emptyGenerated')}</p>
-            ) : (
-              <ul className="mt-2 divide-y divide-slate-100">
-                {recent.map(r => (
-                  <li key={r.id} className="flex items-center gap-2 py-2 text-sm">
-                    <FileText size={15} className="text-brand-700 shrink-0" />
-                    <span className="truncate text-slate-700">{r.filename ?? r.data['Name'] ?? `Row ${r.rowNumber}`}</span>
-                    <span className="ml-auto text-[11px] text-slate-400 whitespace-nowrap">{formatWhen(r.generatedAt, i18n.language)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <div className="m-5 rounded-xl border border-dashed border-[#e3e0fa] bg-[#faf9ff] p-6 text-center">
+              <FileSpreadsheet size={24} className="mx-auto text-brand-400 mb-2" />
+              <p className="text-sm text-slate-500">{t('dashboard.emptyBatches')}</p>
+              <Link to="/upload" className="inline-flex mt-3 text-[12px] font-semibold text-brand-600">{t('dashboard.ctaUpload')} <ArrowRight size={13} className="ml-1 mt-0.5" /></Link>
+            </div>
+          ) : <ul className="divide-y divide-[#f1f2f6] px-5 sm:px-6">{batches.map(b => <li key={b.id}>
+            <Link to="/generate" className="flex items-center gap-3.5 py-3.5 group">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eff1ff] text-brand-600"><FileSpreadsheet size={18} /></span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-[#373849] group-hover:text-brand-700">{b.filename}</span><span className="block text-[11px] text-[#a1a4b1]">{formatWhen(b.uploadedAt, i18n.language)} · {b.rowCount} {t('common.rows')}</span></span>
+              <span className="rounded-full bg-[#edfbf3] px-2.5 py-1 text-[11px] font-medium text-[#22a863]">{b.generatedCount}/{b.rowCount} ✓</span>
+              <ArrowRight size={14} className="text-slate-300" />
+            </Link>
+          </li>)}</ul>}
+          <div className="px-5 sm:px-6 py-4 border-t border-[#f0f1f6] bg-[#fdfdff]">
+            <div className="text-[12px] font-semibold text-[#45485a]">{t('dashboard.recentGenerated')}</div>
+            {recent.length === 0 ? <p className="mt-2 text-[12px] text-slate-400">{t('dashboard.emptyGenerated')}</p>
+              : <ul className="mt-2 space-y-2">{recent.map(r => <li key={r.id} className="flex items-center gap-2 text-[12px]">
+                <FileText size={14} className="text-brand-500 shrink-0" /><span className="truncate text-slate-600">{r.filename ?? r.data['Name'] ?? `Row ${r.rowNumber}`}</span><span className="ml-auto shrink-0 text-[11px] text-slate-400">{formatWhen(r.generatedAt, i18n.language)}</span>
+              </li>)}</ul>}
           </div>
-        </div>
+        </section>
       </div>
     </div>
   )

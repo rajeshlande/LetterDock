@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router-dom'
 import JSZip from 'jszip'
 import {
   History as HistoryIcon, Search, Download, Archive, RotateCw, Trash2, ChevronDown,
@@ -18,12 +19,14 @@ import i18n from '@/i18n'
 
 export default function History() {
   const { t } = useTranslation()
+  const location = useLocation()
   const toast = useToasts(s => s.push)
   const [items, setItems] = useState<HistoryItem[]>([])
   const [batches, setBatches] = useState<BatchWithStats[]>([])
   const [batchFilter, setBatchFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState<'all' | RecordStatus>('all')
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q') ?? '')
+  useEffect(() => { setQuery(new URLSearchParams(location.search).get('q') ?? '') }, [location.search])
   const [busy, setBusy] = useState<string | null>(null)
 
   const refresh = useCallback(() => {
@@ -131,7 +134,7 @@ export default function History() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-brand-950 flex items-center gap-2"><HistoryIcon className="text-gold-500" /> {t('history.title')}</h1>
+          <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-.035em] text-brand-950 flex items-center gap-2"><HistoryIcon className="text-gold-500" /> {t('history.title')}</h1>
           <p className="mt-1 text-sm text-slate-600 max-w-2xl">{t('history.subtitle')}</p>
         </div>
         <div className="flex gap-2">
@@ -184,7 +187,7 @@ export default function History() {
               </tr></thead>
               <tbody>
                 {filtered.map(item => (
-                  <tr key={item.id} className="odd:bg-white even:bg-slate-50/50 hover:bg-brand-50/40">
+                  <tr key={item.id} className="bg-white hover:bg-brand-50/40">
                     <td className="td">
                       <div className="flex items-center gap-2">
                         <FileText size={16} className={item.hasPdf ? 'text-brand-700' : 'text-slate-300'} />

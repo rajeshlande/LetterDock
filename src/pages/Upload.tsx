@@ -104,7 +104,7 @@ export default function Upload() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-brand-950">{t('upload.title')}</h1>
+          <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-.035em] text-brand-950">{t('upload.title')}</h1>
           <p className="mt-1 text-sm text-slate-600 max-w-2xl">{t('upload.subtitle')}</p>
         </div>
         <div className="flex gap-2">
@@ -123,7 +123,7 @@ export default function Upload() {
         onDrop={onDrop}
         className={clsx(
           'card relative flex cursor-pointer flex-col items-center justify-center gap-3 border-2 border-dashed px-6 py-10 transition-all',
-          dragOver ? 'border-gold-500 bg-gold-400/10 scale-[1.01]' : 'border-slate-300 hover:border-brand-400 hover:bg-brand-50/40',
+          dragOver ? 'border-brand-500 bg-brand-50 scale-[1.01]' : 'border-brand-200 hover:border-brand-400 hover:bg-brand-50/40',
         )}
       >
         <input
