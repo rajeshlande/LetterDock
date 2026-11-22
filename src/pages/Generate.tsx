@@ -18,6 +18,7 @@ import { useToasts } from '@/store'
 import LanguageChip from '@/components/LanguageChip'
 import clsx from '@/components/clsx'
 import { previewFont } from '@/lib/letterFont'
+import WhatsAppShare, { WhatsAppIcon } from '@/components/WhatsAppShare'
 
 type PreviewState = { record: RecordRow } | null
 
@@ -37,6 +38,7 @@ export default function Generate() {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [busyRow, setBusyRow] = useState<string | null>(null)
   const [preview, setPreview] = useState<PreviewState>(null)
+  const [shareRecord, setShareRecord] = useState<RecordRow | null>(null)
 
   useEffect(() => {
     initDb()
@@ -251,6 +253,7 @@ export default function Generate() {
                       <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" disabled={busyRow === rec.id} onClick={() => downloadRec(rec)}>{busyRow === rec.id ? <Loader2 size={15} className="animate-spin shrink-0" /> : <Download size={15} className="shrink-0" />}{t('common.download')}</button>
                       <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" disabled={busyRow === rec.id} onClick={async () => { setBusyRow(rec.id); await generateOne(rec); setBusyRow(null) }}><RotateCw size={15} className="shrink-0" />{t('generate.regenerate')}</button>
                     </div>
+                    {rec.status === 'generated' && rec.templateId && templates.some(x => x.id === rec.templateId) && <button className="btn-ghost w-full justify-center text-xs" onClick={() => setShareRecord(rec)}><WhatsAppIcon size={17} />{t('whatsapp.action')}</button>}
                   </article>)}
                 </div>
                 <div className="hidden md:block overflow-auto max-h-[62vh]">
@@ -275,6 +278,7 @@ export default function Generate() {
                             <button className="btn-icon" title={t('common.download')} disabled={busyRow === rec.id} onClick={() => downloadRec(rec)}>
                               {busyRow === rec.id ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
                             </button>
+                            {rec.status === 'generated' && rec.templateId && templates.some(x => x.id === rec.templateId) && <button className="btn-icon" title={t('whatsapp.action')} aria-label={t('whatsapp.action')} onClick={() => setShareRecord(rec)}><WhatsAppIcon size={18} /></button>}
                             <button className="btn-icon" title={t('generate.regenerate')} onClick={async () => { setBusyRow(rec.id); await generateOne(rec); setBusyRow(null) }}><RotateCw size={16} /></button>
                           </div>
                         </td>
@@ -289,6 +293,7 @@ export default function Generate() {
         </div>
       </div>
 
+      {shareRecord && templates.find(x => x.id === shareRecord.templateId) && <WhatsAppShare key={shareRecord.id} record={shareRecord} template={templates.find(x => x.id === shareRecord.templateId)!} companyName={letterhead?.companyName ?? ''} onClose={() => setShareRecord(null)} />}
       {/* ===== Preview modal ===== */}
       {preview && template && letterhead && (
         <PreviewModal

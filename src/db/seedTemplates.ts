@@ -5,6 +5,8 @@ export const SEED_TEMPLATES = [
     language: 'en' as const,
     isDefault: true,
     filenamePattern: '{{Name}}_{{Employee ID}}_Appointment_Letter',
+    whatsappPhoneColumn: 'Phone',
+    whatsappMessage: 'Hello {{Name}},\nPlease find your appointment letter attached.\nRegards,\n{{company_name}}',
     bodyHtml: `<p style="text-align: right">Date: {{today}}</p>
 <p>To,<br/><strong>{{Name}}</strong><br/>Employee ID: {{Employee ID}}</p>
 <p><strong>Subject: Letter of Appointment</strong></p>
@@ -20,6 +22,8 @@ export const SEED_TEMPLATES = [
     language: 'mr' as const,
     isDefault: false,
     filenamePattern: '{{Name}}_{{Employee ID}}_Niyukti_Patra',
+    whatsappPhoneColumn: 'Phone',
+    whatsappMessage: 'नमस्कार {{Name}},\nआपले नियुक्ती पत्र सोबत जोडले आहे.\nधन्यवाद,\n{{company_name}}',
     bodyHtml: `<p style="text-align: right">दिनांक: {{today}}</p>
 <p>प्रति,<br/><strong>{{Name}}</strong><br/>कर्मचारी क्रमांक: {{Employee ID}}</p>
 <p><strong>विषय: नियुक्ती पत्र</strong></p>
@@ -35,6 +39,8 @@ export const SEED_TEMPLATES = [
     language: 'hi' as const,
     isDefault: false,
     filenamePattern: '{{Name}}_{{Employee ID}}_Niyukti_Patra',
+    whatsappPhoneColumn: 'Phone',
+    whatsappMessage: 'नमस्ते {{Name}},\nआपका नियुक्ति पत्र संलग्न है।\nधन्यवाद,\n{{company_name}}',
     bodyHtml: `<p style="text-align: right">दिनांक: {{today}}</p>
 <p>सेवा में,<br/><strong>{{Name}}</strong><br/>कर्मचारी क्रमांक: {{Employee ID}}</p>
 <p><strong>विषय: नियुक्ति पत्र</strong></p>

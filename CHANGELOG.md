@@ -2,6 +2,16 @@
 
 All notable project changes are tracked here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.0] - 2026-11-22
+
+### Added
+- Per-template WhatsApp message with Excel placeholders and phone column, live per-row preview, and EN/MR/HI sharing UI.
+- WhatsApp actions beside generated PDFs in Generate and History. Device file sharing offers the PDF and message when supported; a fallback downloads the PDF and opens an addressed chat with prefilled text for manual attachment.
+- Migration and browser smoke tests for old templates, PDF share payload, mobile controls, and fallback URL.
+
+### Note
+- Recipient selection and message retention in WhatsApp's file share sheet vary by device. The fallback never attaches or sends a PDF automatically.
+
 ## [0.3.0] - 2026-11-22
 
 ### Added

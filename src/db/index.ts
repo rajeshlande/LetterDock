@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS templates (
   margin_left REAL NOT NULL DEFAULT 20,
   body_html TEXT NOT NULL DEFAULT '',
   filename_pattern TEXT NOT NULL DEFAULT '{{Name}}_{{Employee ID}}_Letter',
+  whatsapp_phone_column TEXT NOT NULL DEFAULT 'Phone',
+  whatsapp_message TEXT NOT NULL DEFAULT '',
   show_letterhead INTEGER NOT NULL DEFAULT 1,
   page_numbers INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL,
@@ -70,9 +72,9 @@ async function seedIfEmpty() {
     const now = new Date().toISOString()
     for (const s of SEED_TEMPLATES) {
       await db.query(
-        `INSERT INTO templates (id, name, language, is_default, body_html, filename_pattern, created_at, updated_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-        [crypto.randomUUID(), s.name, s.language, s.isDefault ? 1 : 0, s.bodyHtml, s.filenamePattern, now, now],
+        `INSERT INTO templates (id, name, language, is_default, body_html, filename_pattern, whatsapp_phone_column, whatsapp_message, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+        [crypto.randomUUID(), s.name, s.language, s.isDefault ? 1 : 0, s.bodyHtml, s.filenamePattern, s.whatsappPhoneColumn, s.whatsappMessage, now, now],
       )
     }
   }
@@ -89,7 +91,7 @@ export function initDb(): Promise<void> {
   if (!readyPromise) {
     readyPromise = (async () => {
       await db.exec(DDL)
-      await db.exec("ALTER TABLE records ADD COLUMN IF NOT EXISTS template_id TEXT; ALTER TABLE records ADD COLUMN IF NOT EXISTS template_name TEXT; ALTER TABLE templates ADD COLUMN IF NOT EXISTS font_family TEXT NOT NULL DEFAULT 'noto';")
+      await db.exec("ALTER TABLE records ADD COLUMN IF NOT EXISTS template_id TEXT; ALTER TABLE records ADD COLUMN IF NOT EXISTS template_name TEXT; ALTER TABLE templates ADD COLUMN IF NOT EXISTS font_family TEXT NOT NULL DEFAULT 'noto'; ALTER TABLE templates ADD COLUMN IF NOT EXISTS whatsapp_phone_column TEXT NOT NULL DEFAULT 'Phone'; ALTER TABLE templates ADD COLUMN IF NOT EXISTS whatsapp_message TEXT NOT NULL DEFAULT ''; ")
       await seedIfEmpty()
     })()
   }
@@ -105,6 +107,7 @@ const mapTemplate = (r: any): Template => ({
   pageSize: r.page_size, marginTop: r.margin_top, marginRight: r.margin_right,
   marginBottom: r.margin_bottom, marginLeft: r.margin_left,
   bodyHtml: r.body_html, filenamePattern: r.filename_pattern,
+  whatsappPhoneColumn: r.whatsapp_phone_column ?? 'Phone', whatsappMessage: r.whatsapp_message ?? '',
   showLetterhead: !!r.show_letterhead, pageNumbers: !!r.page_numbers,
   createdAt: r.created_at, updatedAt: r.updated_at,
 })
@@ -187,20 +190,20 @@ export async function saveTemplate(t: Partial<Template> & { id?: string }): Prom
   const ts = nowIso()
   if (!existing) {
     await db.query(
-      `INSERT INTO templates (id, name, language, is_default, page_size, margin_top, margin_right, margin_bottom, margin_left, body_html, filename_pattern, show_letterhead, page_numbers, created_at, updated_at, font_family)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+      `INSERT INTO templates (id, name, language, is_default, page_size, margin_top, margin_right, margin_bottom, margin_left, body_html, filename_pattern, show_letterhead, page_numbers, created_at, updated_at, font_family, whatsapp_phone_column, whatsapp_message)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
       [id, t.name ?? 'Untitled template', t.language ?? 'en', t.isDefault ? 1 : 0, t.pageSize ?? 'A4',
        t.marginTop ?? 18, t.marginRight ?? 20, t.marginBottom ?? 18, t.marginLeft ?? 20,
-       t.bodyHtml ?? '', t.filenamePattern ?? '{{Name}}_Letter', t.showLetterhead === false ? 0 : 1, t.pageNumbers === false ? 0 : 1, ts, ts, t.fontFamily ?? 'noto'],
+       t.bodyHtml ?? '', t.filenamePattern ?? '{{Name}}_Letter', t.showLetterhead === false ? 0 : 1, t.pageNumbers === false ? 0 : 1, ts, ts, t.fontFamily ?? 'noto', t.whatsappPhoneColumn ?? 'Phone', t.whatsappMessage ?? ''],
     )
   } else {
     await db.query(
       `UPDATE templates SET name=$2, language=$3, is_default=$4, page_size=$5, margin_top=$6, margin_right=$7, margin_bottom=$8, margin_left=$9,
-       body_html=$10, filename_pattern=$11, show_letterhead=$12, page_numbers=$13, updated_at=$14, font_family=$15 WHERE id=$1`,
+       body_html=$10, filename_pattern=$11, show_letterhead=$12, page_numbers=$13, updated_at=$14, font_family=$15, whatsapp_phone_column=$16, whatsapp_message=$17 WHERE id=$1`,
       [id, t.name ?? existing.name, t.language ?? existing.language, t.isDefault ? 1 : 0, t.pageSize ?? existing.pageSize,
        t.marginTop ?? existing.marginTop, t.marginRight ?? existing.marginRight, t.marginBottom ?? existing.marginBottom, t.marginLeft ?? existing.marginLeft,
        t.bodyHtml ?? existing.bodyHtml, t.filenamePattern ?? existing.filenamePattern,
-       (t.showLetterhead ?? existing.showLetterhead) ? 1 : 0, (t.pageNumbers ?? existing.pageNumbers) ? 1 : 0, ts, t.fontFamily ?? existing.fontFamily],
+       (t.showLetterhead ?? existing.showLetterhead) ? 1 : 0, (t.pageNumbers ?? existing.pageNumbers) ? 1 : 0, ts, t.fontFamily ?? existing.fontFamily, t.whatsappPhoneColumn ?? existing.whatsappPhoneColumn, t.whatsappMessage ?? existing.whatsappMessage],
     )
   }
   if (t.isDefault) await setDefaultTemplate(id)

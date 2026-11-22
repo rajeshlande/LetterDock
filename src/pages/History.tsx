@@ -16,6 +16,8 @@ import { mergeTemplatePreview } from '@/lib/merge'
 import type { BatchWithStats, HistoryItem, RecordStatus } from '@/types'
 import { useToasts } from '@/store'
 import i18n from '@/i18n'
+import WhatsAppShare, { WhatsAppIcon } from '@/components/WhatsAppShare'
+import type { Template } from '@/types'
 
 export default function History() {
   const { t } = useTranslation()
@@ -28,6 +30,18 @@ export default function History() {
   const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q') ?? '')
   useEffect(() => { setQuery(new URLSearchParams(location.search).get('q') ?? '') }, [location.search])
   const [busy, setBusy] = useState<string | null>(null)
+  const [share, setShare] = useState<{ record: HistoryItem; template: Template; companyName: string } | null>(null)
+  const [shareBusy, setShareBusy] = useState<string | null>(null)
+  const openShare = async (item: HistoryItem) => {
+    if (!item.templateId || !item.hasPdf) return
+    setShareBusy(item.id)
+    try {
+      const template = await getTemplate(item.templateId)
+      if (!template) { toast('error', t('whatsapp.templateMissing')); return }
+      const letterhead = await getLetterhead()
+      setShare({ record: item, template, companyName: letterhead.companyName })
+    } catch (e) { toast('error', String(e)) } finally { setShareBusy(null) }
+  }
 
   const refresh = useCallback(() => {
     listHistory().then(setItems).catch(e => toast('error', String(e)))
@@ -196,6 +210,7 @@ export default function History() {
                   <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" onClick={() => printItem(item)}><Printer size={15} className="shrink-0" />{t('history.print')}</button>
                   <button className="btn-ghost !px-1.5 !py-2.5 justify-center text-[11px]" disabled={busy === item.id} onClick={() => regenerate(item)}><RotateCw size={15} className="shrink-0" />{t('generate.regenerate')}</button>
                 </div>
+                {item.hasPdf && item.templateId && <button className="btn-ghost w-full justify-center text-xs" disabled={shareBusy === item.id} onClick={() => openShare(item)}><WhatsAppIcon size={17} />{t('whatsapp.action')}</button>}
               </article>)}
             </div>
             <div className="hidden md:block overflow-auto max-h-[68vh]">
@@ -232,6 +247,7 @@ export default function History() {
                         <button className="btn-icon" title={t('common.download')} disabled={!item.hasPdf || busy === item.id} onClick={() => download(item)}>
                           {busy === item.id ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
                         </button>
+                        {item.hasPdf && item.templateId && <button className="btn-icon" title={t('whatsapp.action')} aria-label={t('whatsapp.action')} disabled={shareBusy === item.id} onClick={() => openShare(item)}><WhatsAppIcon size={18} /></button>}
                         <button className="btn-icon" title={t('history.print')} onClick={() => printItem(item)}><Printer size={16} /></button>
                         <button className="btn-icon" title={t('generate.regenerate')} disabled={busy === item.id} onClick={() => regenerate(item)}><RotateCw size={16} /></button>
                       </div>
@@ -244,6 +260,7 @@ export default function History() {
           </>
         )}
       </div>
+      {share && <WhatsAppShare key={share.record.id} record={share.record} template={share.template} companyName={share.companyName} onClose={() => setShare(null)} />}
     </div>
   )
 }

@@ -198,5 +198,29 @@
     "search": "Search letters…",
     "newBatch": "New batch",
     "mobileUpload": "Upload"
+  },
+  "whatsapp": {
+    "settings": "WhatsApp message",
+    "phoneColumn": "Excel phone-number column",
+    "phoneColumnHint": "Choose the exact column header. Use country codes for international numbers (10-digit numbers default to India).",
+    "messageTemplate": "Message template",
+    "placeholderHint": "Use {{Name}}, any Excel column, {{today}}, or {{company_name}}. This text is merged separately for each row.",
+    "preview": "Message preview for sample row",
+    "phone": "Recipient number",
+    "phoneHint": "e.g. +91 98765 43210",
+    "message": "Message (editable before sharing)",
+    "action": "WhatsApp",
+    "title": "Share letter via WhatsApp",
+    "limitNote": "The share sheet cannot select the recipient for you. WhatsApp may not carry the message with the PDF on every device. Check both before sending.",
+    "missingFields": "Missing values: {{fields}}",
+    "invalidPhone": "Enter 8–15 digits with a country code (or a 10-digit Indian number).",
+    "noPhone": "No number in this row. You can enter one, or choose a chat yourself in WhatsApp.",
+    "shareFile": "Share PDF + message…",
+    "fallback": "Download PDF + open WhatsApp chat",
+    "shareCaveat": "Alternatively, download the PDF and open the addressed chat below. Attach the downloaded PDF manually. Nothing is sent automatically.",
+    "manualAttach": "Attach the downloaded PDF manually in WhatsApp. Nothing is sent automatically.",
+    "shareFailed": "Could not open device sharing. Try the download-and-chat option.",
+    "noPdf": "The saved PDF is unavailable. Regenerate this row first.",
+    "templateMissing": "The template for this PDF no longer exists. Restore or regenerate with a template before sharing."
   }
 }

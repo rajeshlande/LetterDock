@@ -14,15 +14,25 @@ Open the URL shown by Vite (usually `http://localhost:5173`). To verify a produc
 ## Workflow
 
 1. **Upload Excel**: Choose an `.xlsx` or `.xls` file; the first row contains column names. Review the mapped records, then save the batch. The demo and sample workbook are available on this page.
-2. **Templates**: Select one of three predefined letters or create a new one. Edit the text and insert `{{Column Name}}` tokens from your spreadsheet; `{{today}}` and `{{company_name}}` are built-in. Pick the letter language (EN/MR/HI), A4/Letter size, margins, letterhead, page numbers, and a filename pattern. Preview merged sample data.
-3. **Generate**: Select the batch and a template, preview records, then generate individual PDFs. Download each PDF separately or use the ZIP download.
-4. **History**: Search/filter, re-download, print, or regenerate previous records. Change company letterhead, its Left / Center / Right alignment, logo, signatures, and app language in **Settings**.
+2. **Templates**: Select one of three predefined letters or create a new one. Edit the text and insert `{{Column Name}}` tokens from your spreadsheet; `{{today}}` and `{{company_name}}` are built-in. Set the WhatsApp phone-number column and message template (with Excel placeholders). Pick the letter language (EN/MR/HI), A4/Letter size, margins, letterhead, page numbers, and a filename pattern. Preview merged sample data.
+3. **Generate**: Select the batch and a template, preview records, then generate individual PDFs. Download each PDF separately, use the ZIP download, or tap the WhatsApp icon on a generated record.
+4. **History**: Search/filter, re-download, share via WhatsApp, print, or regenerate previous records. Change company letterhead, its Left / Center / Right alignment, logo, signatures, and app language in **Settings**.
 
 PDFs embed Unicode Devanagari fonts and switch fonts per text run for mixed-script names, dates, and addresses. Generated PDFs have vector, selectable text. PDF text extraction tools may show Devanagari matras out of order despite correct visual shaping; inspect the PDF visually for typography.
 
 **Storage:** Data remains in this browser's IndexedDB. Clearing browser site data or using a different browser/profile removes it. Export/download important PDFs before clearing data. The Settings reset action clears generated data and re-seeds the three default templates.
 
 **Recommended batch size:** fewer than 100 records. Generation happens in the browser; large batches may take time and consume local storage.
+
+## WhatsApp sharing (browser-only)
+
+Edit a template's **WhatsApp message** and choose the Excel column holding recipient numbers. The editor previews the message for a sample row; `{{Column Name}}`, `{{today}}`, and `{{company_name}}` are merged as plain text per record. Generate PDFs, then tap the WhatsApp icon in Generate or History; review/edit the merged message and recipient before acting. Historical PDFs use their recorded template, not the currently selected generation template. Old templates default to `Phone` with an empty message until configured.
+
+- **Share PDF + message** appears when the device's Web Share API supports PDF files. Choose WhatsApp and a recipient in the device share sheet. Some WhatsApp/device combinations discard the message/caption when sharing a file: **verify both PDF and text before sending**. The Excel number cannot preselect a recipient in the share sheet.
+- **Download PDF + open WhatsApp chat** works as the fallback: the saved PDF downloads and an addressed WhatsApp chat opens with the merged message prefilled. **Attach the downloaded PDF manually** and press Send yourself. Nothing is automatically attached or sent. If the row has no phone number, select a chat yourself; invalid numbers must be corrected. Ten-digit numbers are treated as Indian (`91`); other numbers should include their country code (8–15 digits total).
+- Opening a WhatsApp chat requires a network connection and WhatsApp; offline PDFs can still be generated/downloaded. Browser pop-up/download permissions and WhatsApp availability affect this flow. No WhatsApp Business API, server or automatic delivery is involved.
+
+Run `node tests/whatsapp-db.mjs` for existing-database migration coverage; for the browser smoke test, run `VITE_BASE_PATH=/letter/ npm run build`, serve with `VITE_BASE_PATH=/letter/ npm run preview -- --host 0.0.0.0`, then `node tests/whatsapp-browser.mjs` (port 4173). The browser test mocks the OS share sheet and WhatsApp navigation; it validates the PDF payload and fallback URL but cannot verify WhatsApp's real device behavior.
 
 ## Signature images
 

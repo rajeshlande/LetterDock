@@ -22,11 +22,13 @@ import { useToasts } from '@/store'
 import LanguageChip from '@/components/LanguageChip'
 import clsx from '@/components/clsx'
 import { previewFont } from '@/lib/letterFont'
+import { columnValue, mergeWhatsAppMessage } from '@/lib/whatsapp'
 
 const blankTemplate = (): Template => ({
   id: '', name: '', language: 'en', fontFamily: 'noto', isDefault: false, pageSize: 'A4',
   marginTop: 18, marginRight: 20, marginBottom: 18, marginLeft: 20,
   bodyHtml: '<p>Dear {{Name}},</p><p></p><p>Yours sincerely,</p>', filenamePattern: '{{Name}}_{{Employee ID}}_Letter',
+  whatsappPhoneColumn: 'Phone', whatsappMessage: 'Hello {{Name}},\nPlease find your letter attached.\nRegards,\n{{company_name}}',
   showLetterhead: true, pageNumbers: true,
   createdAt: '', updatedAt: '',
 })
@@ -105,6 +107,7 @@ export default function TemplateEditor() {
     () => mergeTemplatePreview(bodyHtml || '', sampleRow, ctx),
     [bodyHtml, sampleRow, ctx],
   )
+  const waPreview = useMemo(() => mergeWhatsAppMessage(form, sampleRow, ctx.companyName), [form, sampleRow, ctx.companyName])
   const usedPlaceholders = useMemo(() => extractPlaceholders(bodyHtml || ''), [bodyHtml])
 
   const insertToken = useCallback((token: string) => {
@@ -190,6 +193,16 @@ export default function TemplateEditor() {
               <label className="label" htmlFor="tpl-pattern">{t('editor.filenamePattern')}</label>
               <input id="tpl-pattern" className="input font-mono text-[12px]" value={form.filenamePattern} onChange={e => set('filenamePattern', e.target.value)} />
               <p className="mt-1 text-[10.5px] text-slate-400 font-mono">{t('editor.filenameHint')}</p>
+            </div>
+            <div className="sm:col-span-2 rounded-xl border border-green-200 bg-green-50/50 p-4 space-y-3">
+              <div className="flex items-center gap-2 font-semibold text-green-900">{t('whatsapp.settings')}</div>
+              <div><label className="label" htmlFor="wa-col">{t('whatsapp.phoneColumn')}</label>
+                <input id="wa-col" className="input" list="wa-columns" value={form.whatsappPhoneColumn} onChange={e => set('whatsappPhoneColumn', e.target.value)} placeholder="Phone" />
+                <datalist id="wa-columns">{sampleCols.map(col => <option key={col} value={col} />)}</datalist>
+                <p className="mt-1 text-xs text-slate-500">{t('whatsapp.phoneColumnHint')}</p></div>
+              <div><label className="label" htmlFor="wa-tpl-message">{t('whatsapp.messageTemplate')}</label>
+                <textarea id="wa-tpl-message" className="input min-h-28" rows={4} value={form.whatsappMessage} onChange={e => set('whatsappMessage', e.target.value)} />
+                <p className="mt-1 text-xs text-slate-500">{t('whatsapp.placeholderHint')}</p></div>
             </div>
             <div className="sm:col-span-2">
               <label className="label">{t('editor.margins')}</label>
@@ -288,6 +301,12 @@ export default function TemplateEditor() {
               <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
               {form.pageNumbers && <div className="mt-6 text-center text-[9px] text-slate-400">— 1 / 1 —</div>}
             </div>
+          </div>
+          <div className="card p-4 space-y-2">
+            <div className="text-xs font-bold uppercase tracking-widest text-slate-500">{t('whatsapp.preview')}</div>
+            <div className="text-xs text-slate-500">{t('whatsapp.phone')}: {columnValue(sampleRow, form.whatsappPhoneColumn) || '—'}</div>
+            <div className="whitespace-pre-wrap break-words text-sm text-slate-800">{waPreview.text || '—'}</div>
+            {waPreview.missing.length > 0 && <p className="text-xs text-red-700">{t('whatsapp.missingFields', { fields: waPreview.missing.join(', ') })}</p>}
           </div>
           {usedPlaceholders.length > 0 && (
             <div className="flex flex-wrap gap-1.5">

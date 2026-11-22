@@ -15,6 +15,8 @@ export interface Template {
   marginLeft: number
   bodyHtml: string
   filenamePattern: string
+  whatsappPhoneColumn: string
+  whatsappMessage: string
   showLetterhead: boolean
   pageNumbers: boolean
   createdAt: string
