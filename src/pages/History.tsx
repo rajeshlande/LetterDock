@@ -1,0 +1,223 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import JSZip from 'jszip'
+import {
+  History as HistoryIcon, Search, Download, Archive, RotateCw, Trash2, ChevronDown,
+  CheckCircle2, XCircle, Clock, Loader2, Printer, FileText,
+} from 'lucide-react'
+import {
+  listHistory, listBatches, getPdf, getTemplate, getLetterhead, markRecord, savePdf, deleteBatch, initDb, listTemplates, listSignatures,
+} from '@/db'
+import { generateLetterPdf } from '@/lib/pdf'
+import { downloadBase64Pdf, formatWhen } from '@/lib/format'
+import { printLetterHtml } from '@/lib/print'
+import { mergeTemplatePreview } from '@/lib/merge'
+import type { BatchWithStats, HistoryItem, RecordStatus } from '@/types'
+import { useToasts } from '@/store'
+import i18n from '@/i18n'
+
+export default function History() {
+  const { t } = useTranslation()
+  const toast = useToasts(s => s.push)
+  const [items, setItems] = useState<HistoryItem[]>([])
+  const [batches, setBatches] = useState<BatchWithStats[]>([])
+  const [batchFilter, setBatchFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState<'all' | RecordStatus>('all')
+  const [query, setQuery] = useState('')
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const refresh = useCallback(() => {
+    listHistory().then(setItems).catch(e => toast('error', String(e)))
+    listBatches().then(setBatches).catch(console.error)
+  }, [toast])
+
+  useEffect(() => { initDb().then(refresh) }, [refresh])
+
+  const filtered = useMemo(() => items.filter(i => {
+    if (batchFilter !== 'all' && i.batchId !== batchFilter) return false
+    if (statusFilter !== 'all' && i.status !== statusFilter) return false
+    if (query) {
+      const hay = [i.filename ?? '', ...Object.values(i.data), i.batchFilename, i.templateName ?? ''].join(' ').toLowerCase()
+      if (!hay.includes(query.toLowerCase())) return false
+    }
+    return true
+  }), [items, batchFilter, statusFilter, query])
+
+  const printItem = async (item: HistoryItem) => {
+    let template = item.templateId ? await getTemplate(item.templateId) : null
+    if (!template) {
+      const all = await listTemplates()
+      template = all.find(x => x.isDefault) ?? all[0] ?? null
+    }
+    if (!template) { toast('error', t('generate.noTemplates')); return }
+    const letterhead = await getLetterhead()
+    const ctx = { language: template.language, companyName: letterhead.companyName, signatures: await listSignatures() }
+    const { html } = mergeTemplatePreview(template.bodyHtml, item.data, ctx)
+    const contact = [letterhead.phone, letterhead.email, letterhead.website].filter(Boolean).join('   ·   ')
+    const letterheadHtml = template.showLetterhead ? `
+      <div style="border-bottom:2px solid #b8860b;padding-bottom:8px;margin-bottom:18px;text-align:${letterhead.alignment}">
+        ${letterhead.logoDataUri ? `<img src="${letterhead.logoDataUri}" alt="" style="height:46px"/>` : ''}
+        ${letterhead.companyName ? `<div style="font-size:15px;font-weight:700;color:#182a45">${letterhead.companyName}</div>` : ''}
+        ${letterhead.address ? `<div style="font-size:9px;color:#475569">${letterhead.address}</div>` : ''}
+        ${contact ? `<div style="font-size:9px;color:#475569">${contact}</div>` : ''}
+      </div>` : ''
+    printLetterHtml(letterheadHtml + html, template)
+  }
+
+  const regenerate = async (item: HistoryItem) => {
+    setBusy(item.id)
+    try {
+      let template = item.templateId ? await getTemplate(item.templateId) : null
+      if (!template) {
+        const all = await listTemplates()
+        template = all.find(x => x.isDefault) ?? all[0] ?? null
+      }
+      if (!template) { toast('error', t('generate.noTemplates')); return }
+      const letterhead = await getLetterhead()
+      const out = await generateLetterPdf({ template, row: item.data, letterhead })
+      await savePdf(item.id, out.filename, out.base64)
+      await markRecord(item.id, { status: 'generated', error: null, filename: out.filename, templateId: template.id, templateName: template.name })
+      refresh()
+    } catch (e) {
+      toast('error', e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const download = async (item: HistoryItem) => {
+    setBusy(item.id)
+    try {
+      const pdf = await getPdf(item.id)
+      if (pdf) downloadBase64Pdf(pdf.filename, pdf.pdfBase64)
+      else toast('info', t('common.status.pending'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const downloadZip = async () => {
+    const generated = filtered.filter(i => i.hasPdf)
+    if (generated.length === 0) return
+    setBusy('__zip__')
+    try {
+      const zip = new JSZip()
+      for (const item of generated) {
+        const pdf = await getPdf(item.id)
+        if (pdf) zip.file(pdf.filename, pdf.pdfBase64, { base64: true })
+      }
+      const blob = await zip.generateAsync({ type: 'blob' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url; a.download = 'letters.zip'; a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 5000)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const removeBatch = async () => {
+    if (batchFilter === 'all') return
+    if (!window.confirm(t('common.confirmDelete'))) return
+    await deleteBatch(batchFilter)
+    setBatchFilter('all')
+    toast('info', t('history.deleteBatch'))
+    refresh()
+  }
+
+  const generatedInView = filtered.filter(i => i.hasPdf).length
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-brand-950 flex items-center gap-2"><HistoryIcon className="text-gold-500" /> {t('history.title')}</h1>
+          <p className="mt-1 text-sm text-slate-600 max-w-2xl">{t('history.subtitle')}</p>
+        </div>
+        <div className="flex gap-2">
+          {batchFilter !== 'all' && (
+            <button className="btn-danger text-xs" onClick={removeBatch}><Trash2 size={14} /> {t('history.deleteBatch')}</button>
+          )}
+          <button className="btn-primary text-xs" onClick={downloadZip} disabled={generatedInView === 0 || busy === '__zip__'}>
+            {busy === '__zip__' ? <Loader2 size={14} className="animate-spin" /> : <Archive size={14} />} {t('common.downloadAll')} ({generatedInView})
+          </button>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="card p-3 flex flex-wrap gap-3 items-center">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input className="input !pl-9" placeholder={t('history.searchPlaceholder')} value={query} onChange={e => setQuery(e.target.value)} />
+        </div>
+        <div className="relative">
+          <select className="input appearance-none pr-8" value={batchFilter} onChange={e => setBatchFilter(e.target.value)} aria-label={t('generate.selectBatch')}>
+            <option value="all">{t('history.allBatches')}</option>
+            {batches.map(b => <option key={b.id} value={b.id}>{b.filename}</option>)}
+          </select>
+          <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+        </div>
+        <div className="relative">
+          <select className="input appearance-none pr-8" value={statusFilter} onChange={e => setStatusFilter(e.target.value as 'all' | RecordStatus)} aria-label={t('history.allStatuses')}>
+            <option value="all">{t('history.allStatuses')}</option>
+            <option value="generated">{t('common.status.generated')}</option>
+            <option value="pending">{t('common.status.pending')}</option>
+            <option value="failed">{t('common.status.failed')}</option>
+          </select>
+          <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="card overflow-hidden">
+        {filtered.length === 0 ? (
+          <div className="p-12 text-center text-sm text-slate-400">{t('history.empty')}</div>
+        ) : (
+          <div className="overflow-auto max-h-[68vh]">
+            <table className="min-w-full">
+              <thead className="sticky top-0 bg-white z-10"><tr>
+                <th className="th">{t('generate.row')}</th>
+                <th className="th">{t('generate.record')}</th>
+                <th className="th hidden md:table-cell">{t('nav.templates')}</th>
+                <th className="th">{t('generate.statusLabel')}</th>
+                <th className="th w-32">{t('generate.actions')}</th>
+              </tr></thead>
+              <tbody>
+                {filtered.map(item => (
+                  <tr key={item.id} className="odd:bg-white even:bg-slate-50/50 hover:bg-brand-50/40">
+                    <td className="td">
+                      <div className="flex items-center gap-2">
+                        <FileText size={16} className={item.hasPdf ? 'text-brand-700' : 'text-slate-300'} />
+                        <div>
+                          <div className="text-[13px] font-semibold text-slate-800 max-w-[200px] truncate">{item.filename ?? Object.values(item.data)[0] ?? `#${item.rowNumber}`}</div>
+                          <div className="text-[10px] text-slate-400">{item.batchFilename} · {formatWhen(item.generatedAt, i18n.language)}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="td text-[11px] text-slate-500 max-w-[140px] truncate">{Object.values(item.data).slice(0, 2).join(' · ')}</td>
+                    <td className="td hidden md:table-cell text-[11px] text-slate-500 max-w-[150px] truncate">{item.templateName ?? '—'}</td>
+                    <td className="td">{item.status === 'generated'
+                      ? <span className="chip bg-emerald-100 text-emerald-800 border border-emerald-200"><CheckCircle2 size={11} /> {t('common.status.generated')}</span>
+                      : item.status === 'failed'
+                        ? <span className="chip bg-red-100 text-red-700 border border-red-200" title={item.error ?? ''}><XCircle size={11} /> {t('common.status.failed')}</span>
+                        : <span className="chip bg-amber-100 text-amber-800 border border-amber-200"><Clock size={11} /> {t('common.status.pending')}</span>}
+                    </td>
+                    <td className="td">
+                      <div className="flex items-center gap-0.5">
+                        <button className="btn-icon" title={t('common.download')} disabled={!item.hasPdf || busy === item.id} onClick={() => download(item)}>
+                          {busy === item.id ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+                        </button>
+                        <button className="btn-icon" title={t('history.print')} onClick={() => printItem(item)}><Printer size={16} /></button>
+                        <button className="btn-icon" title={t('generate.regenerate')} disabled={busy === item.id} onClick={() => regenerate(item)}><RotateCw size={16} /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,234 @@
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  Settings as SettingsIcon, Building2, Phone, Mail, Globe2, Image as ImageIcon,
+  Trash2, Save, Loader2, ShieldAlert, Info, PenLine, AlignLeft, AlignCenter, AlignRight,
+} from 'lucide-react'
+import i18n from '@/i18n'
+import { getSettings, setSettings, wipeAll, listSignatures, addSignature, deleteSignature } from '@/db'
+import { useToasts } from '@/store'
+import clsx from '@/components/clsx'
+import type { Signature, LetterheadAlignment } from '@/types'
+
+export default function SettingsPage() {
+  const { t } = useTranslation()
+  const toast = useToasts(s => s.push)
+  const [form, setForm] = useState({
+    company_name: '', company_address: '', company_phone: '', company_email: '', company_website: '',
+    logo_data_uri: '', company_alignment: 'left' as LetterheadAlignment,
+  })
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [signatures, setSignatures] = useState<Signature[]>([])
+  const [signatureName, setSignatureName] = useState('')
+  const [uploadingSignature, setUploadingSignature] = useState(false)
+
+  useEffect(() => {
+    listSignatures().then(setSignatures).catch(e => toast('error', String(e)))
+    getSettings().then(s => {
+      setForm({
+        company_name: s.company_name ?? '', company_address: s.company_address ?? '',
+        company_phone: s.company_phone ?? '', company_email: s.company_email ?? '',
+        company_website: s.company_website ?? '', logo_data_uri: s.logo_data_uri ?? '',
+        company_alignment: (['left', 'center', 'right'].includes(s.company_alignment) ? s.company_alignment : 'left') as LetterheadAlignment,
+      })
+      setLoading(false)
+    }).catch(e => { toast('error', String(e)); setLoading(false) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setForm(f => ({ ...f, [k]: e.target.value }))
+
+  const onLogo = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (file.size > 700 * 1024) { toast('error', 'Logo must be under ~700 KB'); return }
+    const reader = new FileReader()
+    reader.onload = () => setForm(f => ({ ...f, logo_data_uri: String(reader.result) }))
+    reader.readAsDataURL(file)
+    e.target.value = ''
+  }
+
+  const onSignature = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!['image/png', 'image/jpeg'].includes(file.type)) { toast('error', t('settings.signatureFormat')); return }
+    if (file.size > 700 * 1024) { toast('error', t('settings.signatureSize')); return }
+    const name = signatureName.trim() || file.name.replace(/\.[^.]+$/, '')
+    setUploadingSignature(true)
+    try {
+      const dataUri = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = () => reject(reader.error)
+        reader.readAsDataURL(file)
+      })
+      const added = await addSignature(name, dataUri)
+      setSignatures(v => [...v, added])
+      setSignatureName('')
+      toast('success', t('settings.signatureAdded'))
+    } catch (err) { toast('error', String(err)) }
+    finally { setUploadingSignature(false) }
+  }
+
+  const removeSignature = async (id: string) => {
+    if (!window.confirm(t('settings.signatureDeleteConfirm'))) return
+    try {
+      await deleteSignature(id)
+      setSignatures(v => v.filter(s => s.id !== id))
+    } catch (err) { toast('error', String(err)) }
+  }
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      await setSettings(form)
+      toast('success', t('settings.saved'))
+    } catch (e) {
+      toast('error', String(e))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const wipe = async () => {
+    const answer = window.prompt(t('settings.wipeConfirm'))
+    if (answer !== 'DELETE') return
+    await wipeAll()
+    window.location.reload()
+  }
+
+  const changeLang = (lng: string) => {
+    i18n.changeLanguage(lng)
+    document.documentElement.lang = lng
+    setSettings({ ui_language: lng }).catch(() => {})
+  }
+
+  if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin text-slate-400" size={28} /></div>
+
+  return (
+    <div className="space-y-6 max-w-4xl">
+      <div>
+        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-brand-950 flex items-center gap-2"><SettingsIcon className="text-gold-500" /> {t('settings.title')}</h1>
+        <p className="mt-1 text-sm text-slate-600">{t('settings.subtitle')}</p>
+      </div>
+
+      {/* Letterhead */}
+      <section className="card p-6">
+        <h2 className="font-bold text-brand-900 flex items-center gap-2"><Building2 size={18} className="text-gold-500" /> {t('settings.letterhead')}</h2>
+        <div className="mt-4 grid sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="co-name">{t('settings.companyName')}</label>
+            <input id="co-name" className="input font-semibold" value={form.company_name} onChange={set('company_name')} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="co-addr">{t('settings.address')}</label>
+            <textarea id="co-addr" rows={2} className="input" value={form.company_address} onChange={set('company_address')} />
+          </div>
+          <div>
+            <label className="label" htmlFor="co-phone">{t('settings.phone')}</label>
+            <div className="relative"><Phone size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input id="co-phone" className="input !pl-9" value={form.company_phone} onChange={set('company_phone')} /></div>
+          </div>
+          <div>
+            <label className="label" htmlFor="co-email">{t('settings.email')}</label>
+            <div className="relative"><Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input id="co-email" className="input !pl-9" value={form.company_email} onChange={set('company_email')} /></div>
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="co-web">{t('settings.website')}</label>
+            <div className="relative"><Globe2 size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input id="co-web" className="input !pl-9" value={form.company_website} onChange={set('company_website')} /></div>
+          </div>
+        </div>
+
+        {/* Letterhead layout applies to logo and all contact text, not the divider. */}
+        <div className="mt-5">
+          <span className="label" id="letterhead-alignment-label">{t('settings.letterheadAlignment')}</span>
+          <div role="group" aria-labelledby="letterhead-alignment-label" className="inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 border border-slate-200">
+            {([['left', AlignLeft], ['center', AlignCenter], ['right', AlignRight]] as const).map(([value, Icon]) => (
+              <button key={value} type="button" aria-pressed={form.company_alignment === value}
+                className={clsx('btn !px-3 !py-2 text-xs', form.company_alignment === value ? 'bg-brand-800 text-white shadow-sm' : 'text-slate-600 hover:bg-white')}
+                onClick={() => setForm(f => ({ ...f, company_alignment: value }))}>
+                <Icon size={15} /> {t(`settings.align${value.charAt(0).toUpperCase()}${value.slice(1)}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Logo */}
+        <div className="mt-5">
+          <span className="label">{t('settings.logo')}</span>
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className={clsx('flex h-20 w-40 items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 overflow-hidden', form.logo_data_uri && 'border-transparent bg-white shadow-inner')}>
+              {form.logo_data_uri
+                ? <img src={form.logo_data_uri} alt="logo" className="max-h-16 max-w-[9rem] object-contain" />
+                : <ImageIcon size={26} className="text-slate-300" />}
+            </div>
+            <div className="flex flex-col gap-2">
+              <label className="btn-ghost text-xs cursor-pointer">
+                {t('settings.uploadLogo')}
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onLogo} />
+              </label>
+              {form.logo_data_uri && <button className="text-xs font-semibold text-red-600 hover:text-red-800 inline-flex items-center gap-1" onClick={() => setForm(f => ({ ...f, logo_data_uri: '' }))}><Trash2 size={12} /> {t('settings.removeLogo')}</button>}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 flex justify-end">
+          <button className="btn-primary" onClick={save} disabled={saving}>{saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} {t('common.save')}</button>
+        </div>
+      </section>
+
+      {/* Reusable signatures — upload once and insert any number in templates. */}
+      <section className="card p-6">
+        <h2 className="font-bold text-brand-900 flex items-center gap-2"><PenLine size={18} className="text-gold-500" /> {t('settings.signatures')}</h2>
+        <p className="mt-1 text-sm text-slate-600">{t('settings.signatureHint')}</p>
+        <div className="mt-4 flex flex-wrap gap-3 items-end">
+          <div className="min-w-[180px] flex-1 max-w-sm">
+            <label className="label" htmlFor="signature-name">{t('settings.signatureName')}</label>
+            <input id="signature-name" className="input" value={signatureName} onChange={e => setSignatureName(e.target.value)} placeholder={t('settings.signatureNameHint')} />
+          </div>
+          <label className={clsx('btn-primary cursor-pointer', uploadingSignature && 'opacity-50 pointer-events-none')}>
+            {uploadingSignature ? <Loader2 size={16} className="animate-spin" /> : <ImageIcon size={16} />} {t('settings.uploadSignature')}
+            <input type="file" accept="image/png,image/jpeg" className="hidden" onChange={onSignature} disabled={uploadingSignature} />
+          </label>
+        </div>
+        {signatures.length === 0
+          ? <p className="mt-4 text-sm text-slate-500">{t('settings.noSignatures')}</p>
+          : <div className="mt-4 grid sm:grid-cols-2 gap-3">{signatures.map(sign => (
+            <div key={sign.id} className="flex items-center gap-3 border border-slate-200 rounded-xl p-3 min-w-0">
+              <img src={sign.dataUri} alt={sign.name} className="w-28 h-16 object-contain bg-white border border-slate-100 rounded" />
+              <span className="flex-1 min-w-0 text-sm font-semibold truncate" title={sign.name}>{sign.name}</span>
+              <button className="btn-icon text-red-600" onClick={() => removeSignature(sign.id)} title={t('common.delete')} aria-label={`${t('common.delete')} ${sign.name}`}><Trash2 size={16} /></button>
+            </div>
+          ))}</div>}
+      </section>
+
+      {/* App language */}
+      <section className="card p-6">
+        <h2 className="font-bold text-brand-900 flex items-center gap-2"><Globe2 size={18} className="text-gold-500" /> {t('settings.appLanguage')}</h2>
+        <div className="mt-3 flex gap-2">
+          {([['en', 'EN · English'], ['mr', 'MR · मराठी'], ['hi', 'HI · हिन्दी']] as const).map(([lng, label]) => (
+            <button key={lng} onClick={() => changeLang(lng)}
+              className={clsx('rounded-xl border px-5 py-3 text-sm font-bold transition-all',
+                i18n.language === lng ? 'border-brand-800 bg-brand-800 text-white shadow-md' : 'border-slate-200 text-slate-600 hover:border-brand-400')}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Storage note + danger zone */}
+      <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-[12.5px] text-sky-900">
+        <Info size={16} className="mt-0.5 shrink-0" />
+        <span>{t('settings.storage')}</span>
+      </div>
+
+      <section className="rounded-xl border-2 border-red-200 bg-red-50/60 p-5">
+        <h2 className="font-bold text-red-800 flex items-center gap-2"><ShieldAlert size={18} /> {t('settings.resetDb')}</h2>
+        <p className="mt-1.5 text-sm text-red-800/80">{t('settings.wipeAll')}</p>
+        <button className="btn-danger mt-3 text-xs" onClick={wipe}><Trash2 size={14} /> {t('settings.wipeAll')}</button>
+      </section>
+    </div>
+  )
+}

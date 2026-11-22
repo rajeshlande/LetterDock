@@ -1,0 +1,74 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face { font-family: 'Noto Serif Devanagari'; font-weight: 400; font-style: normal; font-display: swap; src: url('./assets/fonts/NotoSerifDevanagari-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Noto Serif Devanagari'; font-weight: 700; font-style: normal; font-display: swap; src: url('./assets/fonts/NotoSerifDevanagari-Bold.ttf') format('truetype'); }
+@font-face { font-family: 'Noto Sans Devanagari'; font-weight: 400; font-style: normal; font-display: swap; src: url('./assets/fonts/NotoSansDevanagari-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Noto Sans Devanagari'; font-weight: 600; font-style: normal; font-display: swap; src: url('./assets/fonts/NotoSansDevanagari-SemiBold.ttf') format('truetype'); }
+@font-face { font-family: 'Noto Sans Devanagari'; font-weight: 700; font-style: normal; font-display: swap; src: url('./assets/fonts/NotoSansDevanagari-Bold.ttf') format('truetype'); }
+
+@font-face { font-family: 'Tiro Devanagari Hindi'; font-weight: 400; font-style: normal; font-display: swap; src: url('./assets/fonts/TiroDevanagariHindi-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Tiro Devanagari Hindi'; font-weight: 400; font-style: italic; font-display: swap; src: url('./assets/fonts/TiroDevanagariHindi-Italic.ttf') format('truetype'); }
+@font-face { font-family: 'Tiro Devanagari Marathi'; font-weight: 400; font-style: normal; font-display: swap; src: url('./assets/fonts/TiroDevanagariMarathi-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Tiro Devanagari Marathi'; font-weight: 400; font-style: italic; font-display: swap; src: url('./assets/fonts/TiroDevanagariMarathi-Italic.ttf') format('truetype'); }
+
+@layer base {
+  html { @apply antialiased; }
+  body { @apply bg-slate-100 text-slate-800 font-sans; }
+  input, select, textarea { @apply outline-none; }
+}
+
+@layer components {
+  .card { @apply bg-white rounded-xl border border-slate-200/80 shadow-card; }
+  .btn { @apply inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-primary { @apply btn bg-brand-800 text-white hover:bg-brand-700; }
+  .btn-gold { @apply btn bg-gold-500 text-white hover:bg-gold-600; }
+  .btn-ghost { @apply btn bg-transparent text-brand-800 hover:bg-brand-50 border border-brand-200; }
+  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+  .btn-icon { @apply inline-flex items-center justify-center rounded-lg p-2 text-slate-500 hover:text-brand-800 hover:bg-brand-50 transition-colors; }
+  .input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-200 placeholder:text-slate-400; }
+  .label { @apply block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5; }
+  .th { @apply px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200; }
+  .td { @apply px-3 py-2 text-sm border-b border-slate-100 align-middle; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold; }
+  .chip-en { @apply chip bg-sky-100 text-sky-800; }
+  .chip-mr { @apply chip bg-orange-100 text-orange-800; }
+  .chip-hi { @apply chip bg-emerald-100 text-emerald-800; }
+  .stat-num { @apply text-3xl font-extrabold tracking-tight text-brand-900; }
+}
+
+/* TipTap editor surface */
+.tiptap { @apply font-serif text-[15px] leading-7 text-slate-900 min-h-[380px] px-8 py-6 bg-white rounded-lg border border-slate-200; }
+.tiptap:focus { @apply outline-none ring-2 ring-brand-200; }
+.tiptap p { @apply my-2; }
+.tiptap h1 { @apply text-2xl font-bold my-3; }
+.tiptap h2 { @apply text-xl font-bold my-3; }
+.tiptap h3 { @apply text-lg font-bold my-2; }
+.tiptap ul { @apply list-disc pl-6 my-2; }
+.tiptap ol { @apply list-decimal pl-6 my-2; }
+.tiptap u { text-decoration: underline; }
+.tiptap table { @apply w-full border-collapse my-3; }
+.tiptap td, .tiptap th { @apply border border-slate-300 px-3 py-1.5 text-sm; }
+.tiptap img { @apply max-w-full my-2; }
+.tiptap p.is-editor-empty:first-child::before { content: attr(data-placeholder); @apply text-slate-400 float-left h-0 pointer-events-none; }
+
+/* Placeholder tokens inside preview */
+.ph-missing { background: #fee2e2; color: #b91c1c; border-radius: 4px; padding: 0 2px; }
+
+/* A4-ish preview sheet */
+.letter-sheet { width: 210mm; max-width: 100%; min-height: 297mm; }
+@media (max-width: 900px) { .letter-sheet { min-height: auto; } }
+
+/* Print: only the letter sheet prints */
+@media print {
+  body { background: white; }
+  body * { visibility: hidden; }
+  #print-area, #print-area * { visibility: visible; }
+  #print-area { position: absolute; inset: 0; width: 100%; }
+  @page { size: A4; margin: 18mm 20mm; }
+}
+
+::-webkit-scrollbar { height: 10px; width: 10px; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }

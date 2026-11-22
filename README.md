@@ -1,0 +1,62 @@
+# Lettera Bulk — Excel → PDF letters
+
+A single-user, browser-only bulk letter generator. Upload an Excel workbook (or try the six-row demo), choose/edit a letter template, and generate **one selectable-text PDF per row**. Supports English, Marathi, and Hindi letter templates and interface. PGlite stores templates, batches, settings, generation history, and PDFs in browser IndexedDB; no server/database setup or cloud account is required.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open the URL shown by Vite (usually `http://localhost:5173`). To verify a production build, run `npm run build` and `npm run preview`.
+
+## Workflow
+
+1. **Upload Excel**: Choose an `.xlsx` or `.xls` file; the first row contains column names. Review the mapped records, then save the batch. The demo and sample workbook are available on this page.
+2. **Templates**: Select one of three predefined letters or create a new one. Edit the text and insert `{{Column Name}}` tokens from your spreadsheet; `{{today}}` and `{{company_name}}` are built-in. Pick the letter language (EN/MR/HI), A4/Letter size, margins, letterhead, page numbers, and a filename pattern. Preview merged sample data.
+3. **Generate**: Select the batch and a template, preview records, then generate individual PDFs. Download each PDF separately or use the ZIP download.
+4. **History**: Search/filter, re-download, print, or regenerate previous records. Change company letterhead, its Left / Center / Right alignment, logo, signatures, and app language in **Settings**.
+
+PDFs embed Unicode Devanagari fonts and switch fonts per text run for mixed-script names, dates, and addresses. Generated PDFs have vector, selectable text. PDF text extraction tools may show Devanagari matras out of order despite correct visual shaping; inspect the PDF visually for typography.
+
+**Storage:** Data remains in this browser's IndexedDB. Clearing browser site data or using a different browser/profile removes it. Export/download important PDFs before clearing data. The Settings reset action clears generated data and re-seeds the three default templates.
+
+**Recommended batch size:** fewer than 100 records. Generation happens in the browser; large batches may take time and consume local storage.
+
+## Signature images
+
+In **Settings → Signatures**, give an image a name and upload a PNG or JPEG (under 700 KB). In a template, put the cursor where it belongs and click the image in **Insert signatures**. Repeat or add other signatures anywhere in the letter. Live previews and generated PDFs include the actual image. Uploaded signatures are stored in PGlite in this browser, shared across templates. Removing a signature leaves its template reference unresolved; PDF generation will stop with a missing-signature error until you replace/remove that reference.
+
+**Letterhead alignment:** Settings → Letterhead alignment controls the logo, company name, address, and contact information in both previews and newly generated PDFs. Existing saved PDFs are not modified; regenerate them to apply a new alignment.
+
+## Optional Devanagari fonts
+
+In **Templates → Edit → PDF font**, choose **Noto Serif Devanagari** (existing default) or **Tiro Devanagari Marathi/Hindi** for Marathi or Hindi templates. Both Tiro families include regular and italic fonts. For bold Devanagari text, the PDF renderer uses Noto Serif Devanagari Bold because Tiro distributes no bold style. Latin text remains in Roboto for legibility. Fonts are packaged locally (no Google Fonts network dependency); their SIL Open Font License texts are under `licenses/fonts/`.
+
+## GitHub Pages deployment
+
+The repository is ready for a **project site** such as `https://<username>.github.io/letter/`:
+
+1. Create an **empty GitHub repository** named `letter` (any name works; the workflow detects it). Do not add a GitHub-generated README or .gitignore to the remote.
+2. **From this workspace's project directory** (which already has a Git commit), add your remote and push:
+   ```bash
+   git remote add origin https://github.com/<username>/letter.git
+   git push -u origin main
+   ```
+   **If you downloaded the source ZIP**, its `bulk-letter-generator/` folder contains files but no `.git`. To restore the included Git history, run these commands from the extracted ZIP's parent directory instead:
+   ```bash
+   git clone bulk-letter-generator.bundle letter
+   cd letter
+   git remote set-url origin https://github.com/<username>/letter.git
+   git push -u origin main
+   ```
+   Replace `<username>` with your GitHub username; authenticate with GitHub when prompted. Nothing has been pushed or connected on your behalf.
+3. In the repository's **Settings → Pages**, choose **Build and deployment → Source: GitHub Actions**. The workflow at `.github/workflows/deploy-pages.yml` deploys on pushes to `main` and can also be started manually from Actions.
+4. Open the URL shown on the workflow's deployment. The site is static; templates, records, signature images, and generated PDFs stay in the visitor's browser via PGlite/IndexedDB. They do **not** sync between browsers or devices and are **not** committed to GitHub.
+
+The Pages build determines its own Vite base path from the repository name, including the special `<username>.github.io` root-site case. To test a project path locally: `VITE_BASE_PATH=/letter/ npm run build` then `VITE_BASE_PATH=/letter/ npm run preview`, and open `/letter/#/`. Hash routing avoids server-side route rewrites.
+
+## Version control and agent guidance
+
+This project has a local Git repository and a [changelog](CHANGELOG.md). No remote is set until you add one. [AGENTS.md](AGENTS.md) contains project-specific coding guidance; [docs/AGENT_SKILLS.md](docs/AGENT_SKILLS.md) lists the curated third-party agent skills and their licenses. The skills are guidance files, **not** runtime app features.
