@@ -51,7 +51,11 @@
     "step3": "हर पंक्ति के लिए एक PDF बनाकर डाउनलोड करें",
     "viewDetails": "विवरण देखें",
     "quickStartHint": "पत्र बनाने के तीन चरण।",
-    "recentHint": "आपके हाल के एक्सेल बैच।"
+    "recentHint": "आपके हाल के एक्सेल बैच।",
+    "openTemplates": "टेम्पलेट संपादित करें",
+    "openBatches": "बैच आयात करें",
+    "openHistory": "PDF देखें",
+    "openGenerate": "पत्र बनाएँ"
   },
   "upload": {
     "title": "एक्सेल अपलोड",

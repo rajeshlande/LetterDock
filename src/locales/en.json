@@ -51,7 +51,11 @@
     "step3": "Generate & download one PDF per row",
     "viewDetails": "View details",
     "quickStartHint": "Three steps to your finished letters.",
-    "recentHint": "Your latest Excel imports."
+    "recentHint": "Your latest Excel imports.",
+    "openTemplates": "Edit templates",
+    "openBatches": "Import a batch",
+    "openHistory": "Review PDFs",
+    "openGenerate": "Generate letters"
   },
   "upload": {
     "title": "Upload Excel",

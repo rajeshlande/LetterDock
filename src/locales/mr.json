@@ -51,7 +51,11 @@
     "step3": "प्रत्येक पंक्तीसाठी एक PDF तयार करा व डाउनलोड करा",
     "viewDetails": "तपशील पाहा",
     "quickStartHint": "पत्रे तयार करण्यासाठी तीन टप्पे.",
-    "recentHint": "तुमचे अलीकडील एक्सेल संच."
+    "recentHint": "तुमचे अलीकडील एक्सेल संच.",
+    "openTemplates": "टेम्पलेट्स संपादित करा",
+    "openBatches": "बॅच आयात करा",
+    "openHistory": "PDF पहा",
+    "openGenerate": "पत्रे तयार करा"
   },
   "upload": {
     "title": "एक्सेल अपलोड",

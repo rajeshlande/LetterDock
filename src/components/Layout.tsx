@@ -67,7 +67,7 @@ function SidebarLink({ to, icon: Icon, label, end = false, collapsed, dark }: {
   to: string; icon: typeof FileText; label: string; end?: boolean; collapsed: boolean; dark: boolean
 }) {
   return <NavLink to={to} end={end} title={collapsed ? label : undefined} aria-label={collapsed ? label : undefined} className={({ isActive }) => clsx(
-    'relative flex items-center gap-3 rounded-[10px] min-h-[42px] px-3 py-2.5 text-[13px] font-medium transition-all focus-visible:ring-2 focus-visible:ring-[#6eaaff]',
+    'relative flex items-center gap-3 rounded-[10px] min-h-[42px] px-3 py-2.5 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#6eaaff]',
     collapsed && 'justify-center !px-2',
     isActive ? dark ? 'bg-white/15 text-white font-semibold shadow-[inset_3px_0_0_#4c92ff]' : 'bg-[#e8f0ff] text-[#256bd2] font-semibold shadow-[inset_3px_0_0_#3479ed]'
       : dark ? 'text-[#e0e3ed] hover:bg-white/10 hover:text-white' : 'text-[#4b5060] hover:bg-[#f2f6ff] hover:text-[#215bb5]',
@@ -110,7 +110,7 @@ export default function Layout() {
         {/* Desktop only: reference-inspired expanded/compact light or charcoal menu.
             Mobile keeps its existing thumb-reachable bottom navigation. */}
         <aside data-testid="desktop-sidebar" data-theme={sidebarDark ? 'dark' : 'light'} data-collapsed={sidebarCollapsed} data-ready={sidebarReady}
-          className={clsx('hidden lg:flex shrink-0 flex-col border-r transition-[width,background-color] duration-200', sidebarCollapsed ? 'w-[78px]' : 'w-[236px]', sidebarDark ? 'bg-[#353944] border-[#4b505c] text-white' : 'bg-white border-[#ececf4] text-[#24293a]')}>
+          className={clsx('hidden lg:flex shrink-0 flex-col border-r transition-colors duration-200', sidebarCollapsed ? 'w-[78px]' : 'w-[236px]', sidebarDark ? 'bg-[#353944] border-[#4b505c] text-white' : 'bg-white border-[#ececf4] text-[#24293a]')}>
           <div className={clsx('flex items-center gap-2.5 py-5', sidebarCollapsed ? 'justify-center px-2' : 'px-5')}>
             <Link to="/" title={sidebarCollapsed ? 'LetterDock' : undefined} aria-label="LetterDock" className="flex min-w-0 items-center gap-2.5 focus-visible:ring-2 focus-visible:ring-[#6eaaff]">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#3479ed] text-white shadow-[0_5px_13px_rgba(52,121,237,.25)]"><FileStack size={20} strokeWidth={2.2} /></span>

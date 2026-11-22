@@ -23,7 +23,7 @@
   .card { @apply bg-white rounded-2xl border border-[#ebedf5] shadow-card; }
   /* Button system adapted from the supplied UI kit: solid, soft, outlined,
      raised and semantic tones. Min 40px touch targets at every viewport. */
-  .btn { @apply inline-flex items-center gap-2 rounded-[11px] border border-transparent px-4 py-2 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none; min-height: 40px; }
+  .btn { @apply inline-flex items-center gap-2 rounded-[11px] border border-transparent px-4 py-2 text-sm font-semibold transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none; min-height: 40px; }
   .btn:not(:disabled):active { transform: translateY(1px); }
   .btn-primary, .btn-gold { @apply btn text-white bg-[#3479ed] border-[#3479ed] hover:bg-[#2366d4] hover:border-[#2366d4] focus-visible:ring-[#3479ed]; box-shadow: 0 4px 10px rgba(52,121,237,.21); }
   .btn-smooth { @apply btn bg-[#e7f0ff] text-[#1857bb] border-[#e7f0ff] hover:bg-[#d7e8ff] focus-visible:ring-[#3479ed]; }
@@ -33,7 +33,7 @@
   .btn-success { @apply btn bg-[#2ca951] border-[#2ca951] text-white hover:bg-[#218940] focus-visible:ring-green-500; box-shadow: 0 4px 10px rgba(44,169,81,.18); }
   .btn-positive-ghost { @apply btn bg-white text-[#187c37] border-[#8acb9a] hover:bg-[#eaf8ed] hover:border-[#2ca951] focus-visible:ring-green-500; }
   .btn-attention { @apply btn bg-[#f4ae1a] border-[#f4ae1a] text-[#30260e] hover:bg-[#e09c0b] focus-visible:ring-amber-500; }
-  .btn-icon { @apply inline-flex items-center justify-center rounded-[10px] border border-transparent p-2 text-[#426ea8] hover:text-[#2366d4] hover:bg-[#edf4ff] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3479ed] disabled:opacity-50 disabled:pointer-events-none; min-height: 40px; min-width: 40px; }
+  .btn-icon { @apply inline-flex items-center justify-center rounded-[10px] border border-transparent p-2 text-[#426ea8] hover:text-[#2366d4] hover:bg-[#edf4ff] transition-[color,background-color,border-color,opacity,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3479ed] disabled:opacity-50 disabled:pointer-events-none; min-height: 40px; min-width: 40px; }
   .btn-icon:not(:disabled):active { transform: translateY(1px); }
   .input { @apply w-full rounded-xl border border-[#e6e7f0] bg-white px-3 py-2.5 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-100 placeholder:text-slate-400; }
   .label { @apply block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5; }

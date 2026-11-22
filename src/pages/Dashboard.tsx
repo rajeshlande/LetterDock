@@ -24,10 +24,10 @@ export default function Dashboard() {
   }, [])
 
   const cards = [
-    { label: t('dashboard.templates'), value: s.templates, icon: LayoutTemplate, tint: 'bg-[#f0edff] text-[#6a55e9]', to: '/templates' },
-    { label: t('dashboard.batches'), value: s.batches, icon: FileSpreadsheet, tint: 'bg-[#eef7ff] text-[#4a93d8]', to: '/upload' },
-    { label: t('dashboard.generated'), value: s.generated, icon: CheckCircle2, tint: 'bg-[#e9fbf1] text-[#21b96b]', to: '/history' },
-    { label: t('dashboard.pending'), value: s.pending, icon: Hourglass, tint: 'bg-[#fff5e9] text-[#eea638]', to: '/generate' },
+    { label: t('dashboard.templates'), value: s.templates, icon: LayoutTemplate, tint: 'bg-[#f0edff] text-[#6a55e9]', to: '/templates', detail: t('dashboard.openTemplates') },
+    { label: t('dashboard.batches'), value: s.batches, icon: FileSpreadsheet, tint: 'bg-[#eef7ff] text-[#4a93d8]', to: '/upload', detail: t('dashboard.openBatches') },
+    { label: t('dashboard.generated'), value: s.generated, icon: CheckCircle2, tint: 'bg-[#e9fbf1] text-[#21b96b]', to: '/history', detail: t('dashboard.openHistory') },
+    { label: t('dashboard.pending'), value: s.pending, icon: Hourglass, tint: 'bg-[#fff5e9] text-[#eea638]', to: '/generate', detail: t('dashboard.openGenerate') },
   ]
 
   return (
@@ -48,14 +48,14 @@ export default function Dashboard() {
 
       {/* Compact metric row: labels on top, values below, quiet icon at right. */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
-        {cards.map(({ label, value, icon: Icon, tint, to }) => (
-          <Link to={to} key={label} className="card group block p-4 sm:p-5 transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-500">
+        {cards.map(({ label, value, icon: Icon, tint, to, detail }) => (
+          <Link to={to} key={label} className="card group block p-4 sm:p-5 transition-[border-color,box-shadow] hover:border-[#cbd8ea] hover:shadow-sm focus-visible:outline-2 focus-visible:outline-brand-500">
             <div className="text-[12px] font-medium text-[#5c6071]">{label}</div>
             <div className="mt-2.5 flex items-center justify-between gap-2">
               <div className="stat-num">{statsLoading ? '—' : value.toLocaleString(i18n.language === 'en' ? 'en-IN' : `${i18n.language}-IN`)}</div>
               <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${tint}`}><Icon size={17} strokeWidth={1.8} /></div>
             </div>
-            <div className="mt-3 flex items-center gap-1 text-[11px] text-[#979bad] group-hover:text-brand-600 transition-colors">{t('dashboard.viewDetails')} <ArrowRight size={12} /></div>
+            <div className="mt-3 flex items-center gap-1 text-[11px] text-[#979bad] group-hover:text-brand-600 transition-colors">{detail} <ArrowRight size={12} /></div>
           </Link>
         ))}
       </div>
@@ -103,7 +103,7 @@ export default function Dashboard() {
           </li>)}</ul>}
           <div className="px-5 sm:px-6 py-4 border-t border-[#f0f1f6] bg-[#fdfdff]">
             <div className="text-[12px] font-semibold text-[#45485a]">{t('dashboard.recentGenerated')}</div>
-            {recent.length === 0 ? <p className="mt-2 text-[12px] text-slate-400">{t('dashboard.emptyGenerated')}</p>
+            {recent.length === 0 ? <div className="mt-2 space-y-2"><p className="text-[12px] text-slate-500">{t('dashboard.emptyGenerated')}</p><Link to={batches.length ? '/generate' : '/upload'} className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand-700 hover:underline">{t(batches.length ? 'dashboard.openGenerate' : 'dashboard.openBatches')} <ArrowRight size={13} /></Link></div>
               : <ul className="mt-2 space-y-2">{recent.map(r => <li key={r.id} className="flex items-center gap-2 text-[12px]">
                 <FileText size={14} className="text-brand-500 shrink-0" /><span className="truncate text-slate-600">{r.filename ?? r.data['Name'] ?? `Row ${r.rowNumber}`}</span><span className="ml-auto shrink-0 text-[11px] text-slate-400">{formatWhen(r.generatedAt, i18n.language)}</span>
               </li>)}</ul>}
