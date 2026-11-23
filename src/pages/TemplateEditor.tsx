@@ -23,6 +23,7 @@ import LanguageChip from '@/components/LanguageChip'
 import clsx from '@/components/clsx'
 import { previewFont } from '@/lib/letterFont'
 import { columnValue, mergeWhatsAppMessage } from '@/lib/whatsapp'
+import { safeRasterDataUri, sanitizeLetterHtml } from '@/lib/letterHtml'
 
 const blankTemplate = (): Template => ({
   id: '', name: '', language: 'en', fontFamily: 'noto', isDefault: false, pageSize: 'A4',
@@ -55,7 +56,7 @@ export default function TemplateEditor() {
   useEffect(() => {
     if (isNew) { setBodyHtml(blankTemplate().bodyHtml); setForm(blankTemplate()); return }
     getTemplate(id!).then(tpl => {
-      if (tpl) { setForm(tpl); setBodyHtml(tpl.bodyHtml) }
+      if (tpl) { setForm(tpl); setBodyHtml(sanitizeLetterHtml(tpl.bodyHtml)) }
       else toast('error', 'Not found')
       setLoading(false)
     }).catch(e => { toast('error', String(e)); setLoading(false) })
@@ -244,7 +245,7 @@ export default function TemplateEditor() {
                 <button key={sign.id} type="button" className="inline-flex items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 px-2 py-1.5 text-xs font-semibold text-brand-800 hover:bg-brand-100"
                   title={`${t('editor.insertSignature')}: ${sign.name}`}
                   onClick={() => insertToken(`signature:${sign.id}`)}>
-                  <img src={sign.dataUri} alt="" className="w-10 h-6 object-contain bg-white" /> {sign.name}
+                  {safeRasterDataUri(sign.dataUri) && <img src={safeRasterDataUri(sign.dataUri)!} alt="" className="w-10 h-6 object-contain bg-white" />} {sign.name}
                 </button>
               ))}</div>}
             <p className="text-[11px] text-slate-500 mt-2">{t('editor.signatureTip')}</p>
@@ -292,7 +293,7 @@ export default function TemplateEditor() {
             <div className="letter-sheet min-w-[540px] xl:min-w-0 bg-white shadow-xl mx-auto px-[18mm] py-[14mm] font-serif text-[12px] leading-6 text-slate-900" style={{ fontFamily: previewFont(form) }}>
               {form.showLetterhead && letterhead && (
                 <div className="border-b-2 border-gold-500 pb-2 mb-4" style={{ textAlign: letterhead.alignment }}>
-                  {letterhead.logoDataUri && <img src={letterhead.logoDataUri} alt="logo" className="h-12 mb-1.5 inline-block" />}
+                  {safeRasterDataUri(letterhead.logoDataUri) && <img src={safeRasterDataUri(letterhead.logoDataUri)!} alt="logo" className="h-12 mb-1.5 inline-block" />}
                   {letterhead.companyName && <div className="text-[15px] font-bold tracking-wide text-brand-950">{letterhead.companyName}</div>}
                   {letterhead.address && <div className="text-[8.5px] text-slate-600 leading-tight">{letterhead.address}</div>}
                   <div className="text-[8.5px] text-slate-600">{[letterhead.phone, letterhead.email, letterhead.website].filter(Boolean).join('  ·  ')}</div>

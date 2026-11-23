@@ -1,4 +1,5 @@
 import { escapeHtml } from './format'
+import { safeRasterDataUri, sanitizeLetterHtml } from './letterHtml'
 import type { LetterLanguage, Signature } from '@/types'
 
 const TOKEN = /\{\{\s*([^}]+?)\s*\}\}/g
@@ -44,12 +45,13 @@ export function mergeTemplate(
   for (const [k, v] of Object.entries(row)) lookup.set(k.trim().toLowerCase(), String(v ?? '').trim())
 
   const missing = new Set<string>()
-  const html = bodyHtml.replace(TOKEN, (_all, rawName: string) => {
+  const html = sanitizeLetterHtml(bodyHtml).replace(TOKEN, (_all, rawName: string) => {
     const raw = rawName.trim()
     const key = raw.toLowerCase()
     if (key.startsWith('signature:')) {
       const sign = ctx.signatures?.find(s => s.id === raw.slice('signature:'.length))
-      if (sign) return `<img src="${sign.dataUri}" alt="${escapeHtml(sign.name)}" width="150" style="max-width:150px;max-height:75px;object-fit:contain" />`
+      const src = sign && safeRasterDataUri(sign.dataUri)
+      if (src) return `<img src="${src}" alt="${escapeHtml(sign.name)}" width="150" style="max-width:150px;max-height:75px;object-fit:contain" />`
       missing.add(raw); return ''
     }
     if (key === 'today') return escapeHtml(todayString(ctx.language))
@@ -87,14 +89,15 @@ export function mergeTemplatePreview(
   const lookup = new Map<string, string>()
   for (const [k, v] of Object.entries(row)) lookup.set(k.trim().toLowerCase(), String(v ?? '').trim())
   const missing = new Set<string>()
-  const html = bodyHtml.replace(TOKEN, (_all, rawName: string) => {
+  const html = sanitizeLetterHtml(bodyHtml).replace(TOKEN, (_all, rawName: string) => {
     const raw = rawName.trim()
     const key = raw.toLowerCase()
     const mark = () => { missing.add(raw); return `<mark class="ph-missing">{{${escapeHtml(raw)}}}</mark>` }
     if (key.startsWith('signature:')) {
       const sign = ctx.signatures?.find(s => s.id === raw.slice('signature:'.length))
-      return sign
-        ? `<img src="${sign.dataUri}" alt="${escapeHtml(sign.name)}" width="150" style="max-width:150px;max-height:75px;object-fit:contain" />`
+      const src = sign && safeRasterDataUri(sign.dataUri)
+      return src
+        ? `<img src="${src}" alt="${escapeHtml(sign.name)}" width="150" style="max-width:150px;max-height:75px;object-fit:contain" />`
         : mark()
     }
     if (key === 'today') return escapeHtml(todayString(ctx.language))

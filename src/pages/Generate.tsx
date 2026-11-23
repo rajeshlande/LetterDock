@@ -18,6 +18,7 @@ import { useToasts } from '@/store'
 import LanguageChip from '@/components/LanguageChip'
 import clsx from '@/components/clsx'
 import { previewFont } from '@/lib/letterFont'
+import { renderLetterheadHtml, sanitizeLetterHtml } from '@/lib/letterHtml'
 import WhatsAppShare, { WhatsAppIcon } from '@/components/WhatsAppShare'
 import WhatsAppStatus from '@/components/WhatsAppStatus'
 
@@ -344,15 +345,7 @@ function PreviewModal({ record, template, letterhead, signatures, onClose, onDow
   const { t } = useTranslation()
   const ctx = { language: template.language, companyName: letterhead.companyName, signatures }
   const { html } = mergeTemplatePreview(template.bodyHtml, record.data, ctx)
-  const contact = [letterhead.phone, letterhead.email, letterhead.website].filter(Boolean).join('   ·   ')
-
-  const letterheadHtml = template.showLetterhead ? `
-    <div style="border-bottom:2px solid #b8860b;padding-bottom:8px;margin-bottom:18px;text-align:${letterhead.alignment}">
-      ${letterhead.logoDataUri ? `<img src="${letterhead.logoDataUri}" alt="" style="height:46px;margin-bottom:4px"/>` : ''}
-      ${letterhead.companyName ? `<div style="font-size:15px;font-weight:700;color:#182a45;letter-spacing:.02em">${letterhead.companyName}</div>` : ''}
-      ${letterhead.address ? `<div style="font-size:9px;color:#475569">${letterhead.address}</div>` : ''}
-      ${contact ? `<div style="font-size:9px;color:#475569">${contact}</div>` : ''}
-    </div>` : ''
+  const letterheadHtml = renderLetterheadHtml(letterhead, template.showLetterhead)
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-slate-900/70 backdrop-blur-sm p-3 sm:p-6" role="dialog" aria-modal="true">
@@ -363,7 +356,7 @@ function PreviewModal({ record, template, letterhead, signatures, onClose, onDow
       </div>
       <div className="flex-1 overflow-auto rounded-xl bg-slate-200 p-4 sm:p-6">
         <div className="letter-sheet bg-white shadow-2xl mx-auto px-[18mm] py-[14mm] font-serif text-[12px] leading-6 text-slate-900" style={{ fontFamily: previewFont(template) }}
-          dangerouslySetInnerHTML={{ __html: letterheadHtml + html }} />
+          dangerouslySetInnerHTML={{ __html: sanitizeLetterHtml(letterheadHtml + html) }} />
       </div>
     </div>
   )

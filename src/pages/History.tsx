@@ -12,6 +12,7 @@ import {
 import { generateLetterPdf } from '@/lib/pdf'
 import { downloadBase64Pdf, formatWhen } from '@/lib/format'
 import { printLetterHtml } from '@/lib/print'
+import { renderLetterheadHtml } from '@/lib/letterHtml'
 import { mergeTemplatePreview } from '@/lib/merge'
 import type { BatchWithStats, HistoryItem, RecordStatus } from '@/types'
 import { useToasts } from '@/store'
@@ -71,14 +72,7 @@ export default function History() {
     const letterhead = await getLetterhead()
     const ctx = { language: template.language, companyName: letterhead.companyName, signatures: await listSignatures() }
     const { html } = mergeTemplatePreview(template.bodyHtml, item.data, ctx)
-    const contact = [letterhead.phone, letterhead.email, letterhead.website].filter(Boolean).join('   ·   ')
-    const letterheadHtml = template.showLetterhead ? `
-      <div style="border-bottom:2px solid #b8860b;padding-bottom:8px;margin-bottom:18px;text-align:${letterhead.alignment}">
-        ${letterhead.logoDataUri ? `<img src="${letterhead.logoDataUri}" alt="" style="height:46px"/>` : ''}
-        ${letterhead.companyName ? `<div style="font-size:15px;font-weight:700;color:#182a45">${letterhead.companyName}</div>` : ''}
-        ${letterhead.address ? `<div style="font-size:9px;color:#475569">${letterhead.address}</div>` : ''}
-        ${contact ? `<div style="font-size:9px;color:#475569">${contact}</div>` : ''}
-      </div>` : ''
+    const letterheadHtml = renderLetterheadHtml(letterhead, template.showLetterhead)
     printLetterHtml(letterheadHtml + html, template)
   }
 

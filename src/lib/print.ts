@@ -1,5 +1,6 @@
 import type { Template } from '@/types'
 import { previewFont } from './letterFont'
+import { sanitizeLetterHtml } from './letterHtml'
 
 /** Render merged letter HTML into the hidden #print-area and invoke the browser print dialog.
  *  This path shapes Devanagari through the browser engine — zero font risk. */
@@ -16,7 +17,7 @@ export function printLetterHtml(innerHtml: string, template?: Template) {
   sheet.className = 'letter-sheet font-serif text-slate-900'
   sheet.style.padding = '0'
   if (template) sheet.style.fontFamily = previewFont(template) ?? ''
-  sheet.innerHTML = innerHtml
+  sheet.innerHTML = sanitizeLetterHtml(innerHtml)
   area.appendChild(sheet)
   window.print()
 }

@@ -12,6 +12,7 @@ import type { Signature, LetterheadAlignment } from '@/types'
 import { canInstall, promptInstall, subscribeInstall } from '@/lib/install'
 import { downloadBackup, exportBackup, parseBackup, restoreBackup } from '@/lib/backup'
 import type { BackupFile, RestoreMode } from '@/lib/backup'
+import { safeRasterDataUri } from '@/lib/letterHtml'
 
 export default function SettingsPage() {
   const { t } = useTranslation()
@@ -52,9 +53,14 @@ export default function SettingsPage() {
   const onLogo = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.size > 700 * 1024) { toast('error', 'Logo must be under ~700 KB'); return }
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) { toast('error', t('settings.logoFormat')); return }
+    if (file.size > 700 * 1024) { toast('error', t('settings.logoSize')); return }
     const reader = new FileReader()
-    reader.onload = () => setForm(f => ({ ...f, logo_data_uri: String(reader.result) }))
+    reader.onload = () => {
+      const src = safeRasterDataUri(String(reader.result))
+      if (src) setForm(f => ({ ...f, logo_data_uri: src }))
+      else toast('error', t('settings.logoFormat'))
+    }
     reader.readAsDataURL(file)
     e.target.value = ''
   }
@@ -74,6 +80,7 @@ export default function SettingsPage() {
         reader.onerror = () => reject(reader.error)
         reader.readAsDataURL(file)
       })
+      if (!safeRasterDataUri(dataUri)) throw new Error(t('settings.signatureFormat'))
       const added = await addSignature(name, dataUri)
       setSignatures(v => [...v, added])
       setSignatureName('')
@@ -195,9 +202,9 @@ export default function SettingsPage() {
         <div className="mt-5">
           <span className="label">{t('settings.logo')}</span>
           <div className="flex items-center gap-4 flex-wrap">
-            <div className={clsx('flex h-20 w-40 items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 overflow-hidden', form.logo_data_uri && 'border-transparent bg-white shadow-inner')}>
-              {form.logo_data_uri
-                ? <img src={form.logo_data_uri} alt="logo" className="max-h-16 max-w-[9rem] object-contain" />
+            <div className={clsx('flex h-20 w-40 items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 overflow-hidden', safeRasterDataUri(form.logo_data_uri) && 'border-transparent bg-white shadow-inner')}>
+              {safeRasterDataUri(form.logo_data_uri)
+                ? <img src={safeRasterDataUri(form.logo_data_uri)!} alt="logo" className="max-h-16 max-w-[9rem] object-contain" />
                 : <ImageIcon size={26} className="text-slate-300" />}
             </div>
             <div className="flex flex-col gap-2">
@@ -233,7 +240,7 @@ export default function SettingsPage() {
           ? <p className="mt-4 text-sm text-slate-500">{t('settings.noSignatures')}</p>
           : <div className="mt-4 grid sm:grid-cols-2 gap-3">{signatures.map(sign => (
             <div key={sign.id} className="flex items-center gap-3 border border-slate-200 rounded-xl p-3 min-w-0">
-              <img src={sign.dataUri} alt={sign.name} className="w-28 h-16 object-contain bg-white border border-slate-100 rounded" />
+              {safeRasterDataUri(sign.dataUri) ? <img src={safeRasterDataUri(sign.dataUri)!} alt={sign.name} className="w-28 h-16 object-contain bg-white border border-slate-100 rounded" /> : <ImageIcon size={24} className="text-slate-400" />}
               <span className="flex-1 min-w-0 text-sm font-semibold truncate" title={sign.name}>{sign.name}</span>
               <button className="btn-icon text-red-600" onClick={() => removeSignature(sign.id)} title={t('common.delete')} aria-label={`${t('common.delete')} ${sign.name}`}><Trash2 size={16} /></button>
             </div>

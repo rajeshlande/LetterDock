@@ -3,6 +3,7 @@ import * as robotoVfsModule from 'pdfmake/build/vfs_fonts'
 import htmlToPdfmake from 'html-to-pdfmake'
 import type { Letterhead, LetterLanguage, Template } from '@/types'
 import { mergeTemplate, mergeFilenamePattern, todayString } from './merge'
+import { safeRasterDataUri } from './letterHtml'
 import { sanitizeFilename, uint8ToBase64 } from './format'
 import { applyFontFallback, fontRuns } from './scriptSplit'
 import { listSignatures } from '@/db'
@@ -57,7 +58,8 @@ function styleMapFor(font: string) {
 }
 
 function logoToVfsEntry(logoDataUri: string): { name: string; base64: string } | null {
-  const m = logoDataUri.match(/^data:image\/(png|jpe?g|webp);base64,(.+)$/i)
+  if (!safeRasterDataUri(logoDataUri)) return null
+  const m = logoDataUri.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/)
   if (!m) return null
   const ext = m[1].toLowerCase().replace('jpeg', 'jpg')
   return { name: `letterhead-logo.${ext}`, base64: m[2] }

@@ -186,7 +186,9 @@
     "installApp": "अ‍ॅप इन्स्टॉल करा",
     "installHint": "लेतेरा बल्क तुमच्या डिव्हाइसवर इन्स्टॉल करा. एकदा ऑनलाइन उघडल्यानंतर अ‍ॅप आणि PDF/Excel साधने ऑफलाइन वापरता येतात; पत्रे याच ब्राउझरमध्ये राहतात.",
     "installNow": "लेतेरा बल्क इन्स्टॉल करा",
-    "installIOS": "iPhone किंवा iPad वर: Safari → Share → Add to Home Screen. इतर ब्राउझरमध्ये मेनूमधील इन्स्टॉल पर्याय वापरा."
+    "installIOS": "iPhone किंवा iPad वर: Safari → Share → Add to Home Screen. इतर ब्राउझरमध्ये मेनूमधील इन्स्टॉल पर्याय वापरा.",
+    "logoFormat": "PNG, JPEG किंवा WebP लोगो वापरा.",
+    "logoSize": "लोगो ७०० KB पेक्षा लहान असावा."
   },
   "lang": {
     "en": "English",
