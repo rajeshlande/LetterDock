@@ -27,4 +27,4 @@ Reference: user-supplied light customer dashboard screenshot. Adapt its visual g
   └───────────────────────────────────────────────────────────┘
 ```
 
-Mobile: shell fills screen, top brand/search actions, horizontally scrollable navigation; no hidden route. Reuse original app content and workflows. Design choices: no decorative charts or fake notifications; top search navigates to History results. Preserve visible keyboard focus and trilingual labels; reduced-motion disables transitions.
+Mobile: shell fills the viewport with top brand/search actions and thumb-reachable bottom navigation. iOS/iPadOS and Android platforms use the mobile navigation shell even when the browser reports a wide viewport; narrow desktop windows also fall back to mobile navigation at the CSS breakpoint. Platform detection chooses the shell, while responsive CSS controls component sizing. Desktop shell is full-bleed and uses the available screen width. Reuse original app content and workflows. Design choices: no decorative charts or fake notifications; top search navigates to History results. Preserve visible keyboard focus and trilingual labels; reduced-motion disables transitions.

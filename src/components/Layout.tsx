@@ -10,6 +10,7 @@ import i18n from '@/i18n'
 import { useToasts } from '@/store'
 import { getSettings, setSettings } from '@/db'
 import clsx from './clsx'
+import { detectDevicePlatform } from '@/lib/device'
 
 const MAIN = [
   { to: '/', icon: LayoutDashboard, key: 'dashboard', end: true },
@@ -78,6 +79,8 @@ export default function Layout() {
   const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
+  const devicePlatform = detectDevicePlatform()
+  const isMobilePlatform = devicePlatform !== 'desktop'
   const [search, setSearch] = useState('')
   const [sidebarReady, setSidebarReady] = useState(false)
   const [sidebarDark, setSidebarDark] = useState(false)
@@ -105,12 +108,12 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-screen bg-[#dfe4ff] p-0 md:p-5 xl:p-8">
-      <div className="mx-auto max-w-[1536px] min-h-screen md:min-h-[calc(100vh-40px)] xl:min-h-[calc(100vh-64px)] overflow-hidden bg-[#fbfbfe] md:rounded-[26px] border border-white/80 shadow-[0_22px_68px_rgba(54,48,145,.13)] lg:flex">
+    <div data-device={devicePlatform} data-mobile-platform={isMobilePlatform} className="min-h-screen min-h-[100svh] bg-[#dfe4ff] p-0">
+      <div data-testid="app-shell" className="w-full min-h-screen min-h-[100svh] overflow-hidden bg-[#fbfbfe] lg:flex">
         {/* Desktop only: reference-inspired expanded/compact light or charcoal menu.
             Mobile keeps its existing thumb-reachable bottom navigation. */}
         <aside data-testid="desktop-sidebar" data-theme={sidebarDark ? 'dark' : 'light'} data-collapsed={sidebarCollapsed} data-ready={sidebarReady}
-          className={clsx('hidden lg:flex shrink-0 flex-col border-r transition-[width,background-color,border-color] duration-200', sidebarCollapsed ? 'w-[78px]' : 'w-[252px]', sidebarDark ? 'bg-[#353944] border-[#4b505c] text-white' : 'bg-white border-[#ececf4] text-[#24293a]')}>
+          className={clsx('hidden lg:flex shrink-0 flex-col border-r transition-[width,background-color,border-color] duration-200', sidebarCollapsed ? 'w-[78px]' : 'w-[252px]', isMobilePlatform && '!hidden', sidebarDark ? 'bg-[#353944] border-[#4b505c] text-white' : 'bg-white border-[#ececf4] text-[#24293a]')}>
           <div className={clsx('flex items-center gap-2.5 py-5', sidebarCollapsed ? 'justify-center px-2' : 'px-5')}>
             <Link to="/" title={sidebarCollapsed ? 'LetterDock' : undefined} aria-label="LetterDock" className="flex min-w-0 items-center gap-2.5 focus-visible:ring-2 focus-visible:ring-[#6eaaff]">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#604bff] text-white shadow-[0_5px_13px_rgba(96,75,255,.28)]"><FileStack size={20} strokeWidth={2.2} /></span>
@@ -143,12 +146,12 @@ export default function Layout() {
         <div className="min-w-0 flex-1 flex flex-col">
           {/* Header follows the reference: quiet context on the left, useful search/actions on the right. */}
           <header className="flex flex-wrap items-center gap-3 border-b border-[#f0f0f6] bg-white px-4 sm:px-7 py-3.5 min-h-[76px]">
-            <Link to="/" className="lg:hidden inline-flex items-center gap-2 font-semibold tracking-tight text-[#25253b]"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white"><FileStack size={18} /></span>LetterDock</Link>
-            <div className="hidden lg:block min-w-0 mr-auto">
+            <Link to="/" className={clsx('lg:hidden inline-flex items-center gap-2 font-semibold tracking-tight text-[#25253b]', isMobilePlatform && 'lg:!inline-flex')}><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white"><FileStack size={18} /></span>LetterDock</Link>
+            <div className={clsx('hidden lg:block min-w-0 mr-auto', isMobilePlatform && 'lg:!hidden')}>
               <div className="text-[11px] font-medium text-slate-600">{t('shell.workspace')}</div>
               <div className="text-[14px] font-semibold text-[#333447]">{t(`nav.${current.key}`)}</div>
             </div>
-            <form onSubmit={onSearch} role="search" className="order-3 lg:order-none w-full sm:w-auto sm:flex-1 lg:flex-none lg:w-[260px] xl:w-[300px] relative lg:ml-auto">
+            <form onSubmit={onSearch} role="search" className={clsx('order-3 lg:order-none w-full sm:w-auto sm:flex-1 lg:flex-none lg:w-[260px] xl:w-[300px] relative lg:ml-auto', isMobilePlatform && 'lg:!order-3 lg:!w-full lg:!flex-1')}>
               <label htmlFor="workspace-search" className="sr-only">{t('shell.search')}</label>
               <input id="workspace-search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('shell.search')}
                 className="w-full rounded-full border border-[#ddd8ff] bg-white py-2.5 pl-4 pr-10 text-[12px] text-slate-700 outline-none placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-100" />
@@ -159,13 +162,13 @@ export default function Layout() {
           </header>
 
           {/* Thumb-reachable destinations on phones. */}
-          <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 flex items-stretch justify-around border-t border-[#e8e8f2] bg-white/95 backdrop-blur-xl px-1 pt-1.5 pb-[max(8px,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(40,36,100,.08)]" aria-label={t('shell.navigation')}>
+          <nav className={clsx('lg:hidden fixed bottom-0 inset-x-0 z-40 flex items-stretch justify-around border-t border-[#e8e8f2] bg-white/95 backdrop-blur-xl px-1 pt-1.5 pb-[max(8px,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(40,36,100,.08)]', isMobilePlatform && '!flex')} aria-label={t('shell.navigation')}>
             {ALL_NAV.map(item => <NavLink key={item.key} to={item.to} end={'end' in item} className={({ isActive }) => clsx('min-w-0 flex-1 flex flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-[10px] leading-tight font-medium focus-visible:ring-2 focus-visible:ring-brand-400', isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-500')}>
               <item.icon size={20} strokeWidth={1.8} /><span className="max-w-full truncate">{item.key === 'upload' ? t('shell.mobileUpload') : t(`nav.${item.key}`)}</span>
             </NavLink>)}
           </nav>
 
-          <main className="flex-1 min-w-0 px-4 sm:px-7 xl:px-8 pt-6 pb-28 sm:pt-8 sm:pb-28 lg:pb-8">
+          <main className={clsx('flex-1 min-w-0 px-4 sm:px-7 xl:px-8 pt-6', isMobilePlatform ? 'pb-28 sm:pt-8 sm:pb-28 lg:pb-28' : 'pb-28 sm:pt-8 sm:pb-28 lg:pb-8')}>
             <Outlet />
           </main>
         </div>
