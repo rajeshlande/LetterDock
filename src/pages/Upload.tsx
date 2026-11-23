@@ -5,7 +5,7 @@ import {
   UploadCloud, FileSpreadsheet, Loader2, Table2, Columns3, CheckCircle2,
   Download, FlaskConical, ArrowRight, AlertTriangle,
 } from 'lucide-react'
-import { readSheetNames, parseSheet } from '@/lib/excel'
+import { MAX_SPREADSHEET_BYTES, readSheetNames, parseSheet } from '@/lib/excel'
 import { SAMPLE_ROWS, downloadSampleExcel } from '@/lib/sample'
 import { createBatch, initDb } from '@/db'
 import { useToasts } from '@/store'
@@ -39,6 +39,16 @@ export default function Upload() {
 
   const handleFile = useCallback(async (file: File) => {
     setError(null)
+    if (file.size > MAX_SPREADSHEET_BYTES) {
+      bufferRef.current = null
+      setFileName('')
+      setSheetNames([])
+      setSheetName('')
+      setColumns([])
+      setRows([])
+      setError(t('upload.tooLarge', { max: Math.round(MAX_SPREADSHEET_BYTES / 1024 / 1024) }))
+      return
+    }
     setParsing(true)
     try {
       const data = await file.arrayBuffer()

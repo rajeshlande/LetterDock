@@ -71,6 +71,7 @@
     "saveBatch": "Save batch & continue",
     "savedToast": "Batch saved — {{count}} records ready",
     "errorParse": "Could not parse this file. Please check it is a valid .xlsx / .xls / .csv.",
+    "tooLarge": "This file exceeds the {{max}} MB limit. Choose a smaller spreadsheet.",
     "noRows": "No data rows found in this sheet.",
     "demo": "Load demo batch (6 sample employees)",
     "sample": "Download sample Excel",

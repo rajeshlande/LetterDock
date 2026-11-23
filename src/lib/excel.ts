@@ -1,5 +1,8 @@
 import * as XLSX from 'xlsx'
 
+// Keep client-side workbook parsing bounded before reading the entire file.
+export const MAX_SPREADSHEET_BYTES = 20 * 1024 * 1024
+
 export interface ParsedSheet {
   columns: string[]
   rows: Record<string, string>[]
