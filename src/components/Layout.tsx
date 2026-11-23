@@ -67,10 +67,10 @@ function SidebarLink({ to, icon: Icon, label, end = false, collapsed, dark }: {
   to: string; icon: typeof FileText; label: string; end?: boolean; collapsed: boolean; dark: boolean
 }) {
   return <NavLink to={to} end={end} title={collapsed ? label : undefined} aria-label={collapsed ? label : undefined} className={({ isActive }) => clsx(
-    'relative flex items-center gap-3 rounded-[10px] min-h-[42px] px-3 py-2.5 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-[#6eaaff]',
+    'relative flex items-center gap-3 rounded-xl min-h-[44px] px-3 py-2.5 text-[13px] font-medium transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8a7cff]',
     collapsed && 'justify-center !px-2',
-    isActive ? dark ? 'bg-white/15 text-white font-semibold shadow-[inset_3px_0_0_#4c92ff]' : 'bg-[#e8f0ff] text-[#256bd2] font-semibold shadow-[inset_3px_0_0_#3479ed]'
-      : dark ? 'text-[#e0e3ed] hover:bg-white/10 hover:text-white' : 'text-[#4b5060] hover:bg-[#f2f6ff] hover:text-[#215bb5]',
+    isActive ? dark ? 'bg-white/10 text-[#d4ccff] font-semibold shadow-[inset_3px_0_0_#a99cff]' : 'bg-[#efedff] text-[#604bff] font-semibold shadow-[inset_3px_0_0_#604bff]'
+      : dark ? 'text-[#e0e3ed] hover:bg-white/10 hover:text-white' : 'text-[#555a6d] hover:bg-[#f4f1ff] hover:text-[#604bff]',
   )}><Icon size={19} strokeWidth={1.9} className="shrink-0" /><span className={collapsed ? 'sr-only' : 'truncate'}>{label}</span></NavLink>
 }
 
@@ -110,10 +110,10 @@ export default function Layout() {
         {/* Desktop only: reference-inspired expanded/compact light or charcoal menu.
             Mobile keeps its existing thumb-reachable bottom navigation. */}
         <aside data-testid="desktop-sidebar" data-theme={sidebarDark ? 'dark' : 'light'} data-collapsed={sidebarCollapsed} data-ready={sidebarReady}
-          className={clsx('hidden lg:flex shrink-0 flex-col border-r transition-colors duration-200', sidebarCollapsed ? 'w-[78px]' : 'w-[236px]', sidebarDark ? 'bg-[#353944] border-[#4b505c] text-white' : 'bg-white border-[#ececf4] text-[#24293a]')}>
+          className={clsx('hidden lg:flex shrink-0 flex-col border-r transition-[width,background-color,border-color] duration-200', sidebarCollapsed ? 'w-[78px]' : 'w-[252px]', sidebarDark ? 'bg-[#353944] border-[#4b505c] text-white' : 'bg-white border-[#ececf4] text-[#24293a]')}>
           <div className={clsx('flex items-center gap-2.5 py-5', sidebarCollapsed ? 'justify-center px-2' : 'px-5')}>
             <Link to="/" title={sidebarCollapsed ? 'LetterDock' : undefined} aria-label="LetterDock" className="flex min-w-0 items-center gap-2.5 focus-visible:ring-2 focus-visible:ring-[#6eaaff]">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#3479ed] text-white shadow-[0_5px_13px_rgba(52,121,237,.25)]"><FileStack size={20} strokeWidth={2.2} /></span>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#604bff] text-white shadow-[0_5px_13px_rgba(96,75,255,.28)]"><FileStack size={20} strokeWidth={2.2} /></span>
               {!sidebarCollapsed && <span className={clsx('font-sans text-[19px] font-semibold tracking-[-.04em] whitespace-nowrap', sidebarDark ? 'text-white' : 'text-[#1f2030]')}>LetterDock</span>}
             </Link>
           </div>
@@ -121,15 +121,15 @@ export default function Layout() {
             <span title={t('shell.localWorkspace')} className="flex items-center gap-2 min-w-0"><span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" /> {!sidebarCollapsed && <span className="truncate">{t('shell.localWorkspace')}</span>}</span>
           </div>
           <nav className={clsx('flex-1 overflow-y-auto px-3 pb-5', sidebarCollapsed && '!px-2')} aria-label={t('shell.navigation')}>
-            {!sidebarCollapsed && <div className={clsx('px-3 pb-2 text-[11px] font-semibold', sidebarDark ? 'text-[#d5d9e2]' : 'text-[#596579]')}>{t('shell.main')}</div>}
+            {!sidebarCollapsed && <div className={clsx('px-3 pb-2 text-[10px] font-bold uppercase tracking-[.13em]', sidebarDark ? 'text-[#c4c8d3]' : 'text-[#8a8da0]')}>{t('shell.main')}</div>}
             <div className="space-y-1">{MAIN.map(item => <SidebarLink key={item.key} to={item.to} icon={item.icon} label={t(`nav.${item.key}`)} end={'end' in item} dark={sidebarDark} collapsed={sidebarCollapsed} />)}</div>
-            <div className={clsx('pt-6', !sidebarCollapsed && 'px-3 pb-2 text-[11px] font-semibold', sidebarDark ? 'text-[#d5d9e2]' : 'text-[#596579]')}>{!sidebarCollapsed && t('shell.workspace')}</div>
+            <div className={clsx('pt-6', !sidebarCollapsed && 'px-3 pb-2 text-[10px] font-bold uppercase tracking-[.13em]', sidebarDark ? 'text-[#c4c8d3]' : 'text-[#8a8da0]')}>{!sidebarCollapsed && t('shell.workspace')}</div>
             <div className="space-y-1">{WORKSPACE.map(item => <SidebarLink key={item.key} to={item.to} icon={item.icon} label={t(`nav.${item.key}`)} dark={sidebarDark} collapsed={sidebarCollapsed} />)}</div>
           </nav>
           <div className={clsx('mx-3 border-t pt-3 pb-3', sidebarDark ? 'border-white/15' : 'border-[#ececf4]')}>
             <SidebarLink to="/settings" icon={Settings} label={t('nav.settings')} dark={sidebarDark} collapsed={sidebarCollapsed} />
             {!sidebarCollapsed && <div role="group" aria-label={t('shell.sidebarTheme')} className={clsx('mt-3 grid grid-cols-2 gap-1 rounded-xl p-1', sidebarDark ? 'bg-[#272c35]' : 'bg-[#eef2fa]')}>
-              <button type="button" aria-pressed={!sidebarDark} disabled={!sidebarReady} onClick={() => setTheme(false)} className={clsx('flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#6eaaff]', !sidebarDark ? 'bg-white text-[#1d5db8] shadow-sm' : 'text-slate-300 hover:text-white')}><Sun size={15} />{t('shell.light')}</button>
+              <button type="button" aria-pressed={!sidebarDark} disabled={!sidebarReady} onClick={() => setTheme(false)} className={clsx('flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#6eaaff]', !sidebarDark ? 'bg-white text-[#604bff] shadow-sm' : 'text-slate-300 hover:text-white')}><Sun size={15} />{t('shell.light')}</button>
               <button type="button" aria-pressed={sidebarDark} disabled={!sidebarReady} onClick={() => setTheme(true)} className={clsx('flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[#6eaaff]', sidebarDark ? 'bg-[#5a6272] text-white shadow-sm' : 'text-slate-500 hover:text-slate-900')}><Moon size={15} />{t('shell.dark')}</button>
             </div>}
             <button type="button" onClick={() => setCollapsed(!sidebarCollapsed)} disabled={!sidebarReady} title={t(sidebarCollapsed ? 'shell.expandMenu' : 'shell.collapseMenu')} aria-label={t(sidebarCollapsed ? 'shell.expandMenu' : 'shell.collapseMenu')}

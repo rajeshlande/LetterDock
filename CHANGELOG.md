@@ -11,6 +11,7 @@ All notable project changes are tracked here. The format follows [Keep a Changel
 - Generate's batch/template selection grid now uses an explicit mobile-first single-column track, preventing card content from expanding beyond the content area on narrow phones and tablets.
 
 ### Changed
+- Redesigned the desktop sidebar with a clearer navigation hierarchy, larger targets, and the app's purple active-state palette; mobile bottom navigation remains unchanged.
 - Reworked the web-app README with local demo screenshots, navigation, user workflow, architecture, setup/deployment instructions, privacy limits and project-specific credits.
 - Follow-up polish in requested low → medium → high order: clearer Dashboard stat links and empty state, reduced broad motion, calmer labels and larger mobile controls.
 - Generate now uses a shorter document-led header with real PDF progress rather than a decorative ring and duplicate steps; contrast improved and mobile toasts clear bottom navigation.
