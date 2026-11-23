@@ -1,87 +1,152 @@
 # LetterDock
 
-**Local-first Excel-to-PDF letter workspace.** Import a spreadsheet, customise an English, Marathi or Hindi template, and create a separate selectable-text PDF for every row. The installable PWA works offline after its first successful load; records stay in the browser through PGlite/IndexedDB. [Live deployment target](https://rajeshlande.github.io/LetterDock/) · [Changelog](CHANGELOG.md).
+**Turn spreadsheet rows into individual, printable PDF letters—entirely in your browser.**
 
-> **Deployment status:** This source tree includes a GitHub Actions Pages workflow. The public site appears only after `main` is pushed to [rajeshlande/LetterDock](https://github.com/rajeshlande/LetterDock), Pages is set to **GitHub Actions**, and the workflow succeeds. This README does not imply that a push/deployment has happened.
+LetterDock is a local-first, installable web app for preparing English, Marathi and Hindi letters in batches. Import Excel data, design a reusable template, preview each record and export selectable-text PDFs. No account or server is needed to generate letters; the workspace is stored in the browser, so **back it up before clearing site data or changing devices**.
+
+[How to use it](#usage) · [Run locally](#getting-started) · [Deploy to GitHub Pages](#configuration-and-deployment) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/rajeshlande/LetterDock/issues)
+
+> **Public site:** [rajeshlande.github.io/LetterDock](https://rajeshlande.github.io/LetterDock/) is the intended deployment URL, **not a verified live demo**. To publish, push the current `main`, select **GitHub Actions** in repository Settings → Pages, and confirm the deployment workflow succeeds.
+
+## Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Usage](#usage)
+- [Getting started](#getting-started)
+- [Architecture and project structure](#architecture-and-project-structure)
+- [Configuration and deployment](#configuration-and-deployment)
+- [Privacy, security and limitations](#privacy-security-and-limitations)
+- [Testing and contributing](#testing-and-contributing)
+- [Roadmap and releases](#roadmap-and-releases)
+- [License and acknowledgements](#license-and-acknowledgements)
+
+## Overview
+
+A typical batch starts with a spreadsheet whose first row contains column names (for example, `Name`, `Employee ID`, `Address`). LetterDock substitutes those columns into a letter template, then creates one PDF per data row. Use it to prepare employment, appointment or other repeatable letters while retaining manual control over review and sharing.
+
+Screenshots below show **local demo data**, not a public deployment or real employee records.
+
+| Desktop: batch, template and output | Mobile: the same workflow with bottom navigation |
+| --- | --- |
+| ![Generate workspace on a desktop browser with a demo batch and PDF actions](docs/images/generate-desktop.png) | ![Generate workspace on a phone-sized browser with a demo batch and bottom navigation](docs/images/generate-mobile.png) |
 
 ## Features
 
-- Individual A4/Letter vector PDFs with selectable Unicode text; embedded Noto fonts and optional per-template Tiro Devanagari fonts.
-- `.xlsx`, `.xls` and `.csv` imports; reusable EN/MR/HI letter templates with Excel `{{Column}}` placeholders, `{{today}}` and `{{company_name}}`.
-- Rich-text editor, letterhead/logo, multiple placed signature images, live per-row preview and filename patterns.
-- Batch generation, row search/status filters, download/ZIP/print/history, and a phone-friendly six-destination navigation.
-- WhatsApp sharing via the device share sheet when supported; otherwise download the PDF and open a chat with a prefilled message. **The fallback requires manual PDF attachment.** Its local “sent” status is a user note, **not** a delivery receipt.
-- Full local JSON backup/restore (templates, settings, rows, signatures, PDFs, statuses) with integrity checking and Replace/Merge options. Keep the backup private: it is not encrypted.
+- **Import and personalise:** read `.xlsx`, `.xls` and `.csv` files; merge Excel `{{Column}}` values plus `{{today}}` and `{{company_name}}` into templates.
+- **Write and preview:** use the rich-text editor, letterhead/logo, page layout, signature images, filename patterns and live per-record preview. Templates and interface labels support English, Marathi and Hindi.
+- **Produce PDFs:** generate unfinished rows in a batch, regenerate deliberately after edits, and download individual PDFs or a ZIP. PDFs contain selectable Unicode text with embedded fonts; inspect important Devanagari PDFs visually before use.
+- **Work across screens and offline:** install the PWA after its first successful online load; generate letters offline on that browser. Desktop has a collapsible light/dark sidebar; phones retain a six-destination bottom bar.
+- **Track and move work:** search/filter records and use History; export a complete JSON workspace backup and restore with Replace or Merge.
+- **Prepare WhatsApp sharing:** hand a generated PDF to a supported device share sheet, or download it and open an addressed chat with a prefilled message. The fallback requires **manually attaching** the PDF. Statuses are manually recorded notes, **not verified delivery receipts**.
 
-## Requirements and quick start
+## Usage
 
-Node.js **22** and npm are used in GitHub Actions. A modern browser with IndexedDB is required; HTTPS or localhost is needed for PWA installation and device sharing. WhatsApp chat opening needs an internet connection and WhatsApp.
+1. Go to **Upload Excel** and choose a spreadsheet, or load the six-record demo. Review the detected rows and save the batch.
+2. In **Templates**, select or edit a letter. Insert column placeholders, choose a language/font and preview a sample row; add optional signatures or a letterhead.
+3. In **Generate**, choose a batch and template, create the remaining PDFs, then inspect and download individual letters or the ZIP. Use **History** to review generated work.
+4. To share, check the merged recipient and message. The share sheet may offer a PDF, but its recipient and message handling vary by device. The alternate path downloads the PDF and opens WhatsApp; **attach the file and press Send yourself**. Record a follow-up status manually.
+5. From **Settings**, download a workspace backup before moving browsers/devices, reinstalling or clearing storage. On the destination, select the JSON and confirm **Replace** or **Merge**. Keep that file private.
+
+**Practical size:** keep batches under about 100 records. PDF generation and restore run in browser memory; device RAM and storage limit larger jobs.
+
+## Getting started
+
+### Prerequisites
+
+- Node.js **22** and npm (the versions used by CI).
+- A modern browser with IndexedDB. For PWA installation and device sharing, use HTTPS or localhost.
 
 ```bash
+git clone https://github.com/rajeshlande/LetterDock.git
+cd LetterDock
 npm ci
 npm run dev
 ```
 
-Open the address Vite prints (normally `http://localhost:5173`). For a production-style test using this repository's exact GitHub Pages path:
+Open the URL printed by Vite (normally `http://localhost:5173`). **No environment secrets, API key or backend** are needed. If the remote has not yet received the local documentation/UI commits, use the source bundle described under [Deployment](#configuration-and-deployment) instead of expecting those changes from `git clone`.
+
+For a Pages-path production build:
 
 ```bash
 VITE_BASE_PATH=/LetterDock/ npm run build
-VITE_BASE_PATH=/LetterDock/ npm run preview -- --host 0.0.0.0
-# Open http://localhost:4173/LetterDock/#/
+VITE_BASE_PATH=/LetterDock/ npm run preview
+# Visit http://localhost:4173/LetterDock/#/
 ```
 
-| Script | Purpose |
+| Command | What it does |
 | --- | --- |
-| `npm run dev` | Start local development server |
-| `npm run build` | Type-check and build the static PWA |
-| `npm run preview` | Serve the built site |
-| `npm run lint` | Run oxlint (some pre-existing warnings remain) |
-| `npm run test:db` | Verify old-template database migration |
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Type-check and build the static PWA into `dist/` |
+| `npm run preview` | Serve a production build locally |
+| `npm run lint` | Run oxlint; some existing warnings remain |
+| `npm run test:db` | Check database migration and persistence |
 | `npm run verify` | Lint, database test and production build |
 
-Browser smoke tests need an already running Pages-style preview on port 4173: `node tests/controls-browser.mjs`, `node tests/whatsapp-browser.mjs`, and `node tests/backup-browser.mjs`. For a different preview port, set `TEST_ORIGIN=http://127.0.0.1:4174`.
+## Architecture and project structure
 
-## Typical workflow
+LetterDock is a static **React + TypeScript + Vite** app styled with **Tailwind CSS**. **PGlite** persists the workspace in IndexedDB. **TipTap** edits templates; spreadsheet parsing, **pdfmake** and **JSZip** handle import and export; **Workbox** caches PWA assets. No application server receives workbook rows or generated PDFs.
 
-1. **Upload Excel** with column headers on the first row, or load the six-record demo. Review before saving.
-2. **Edit a template** and insert column placeholders. Choose language, font, page layout, filename pattern and a WhatsApp message/phone column. Place optional signatures where needed.
-3. **Generate** unfinished rows, or deliberately regenerate an individual/all existing PDFs after changing templates. Download each PDF or the ZIP.
-4. **Share** a generated record: review the merged message and recipient. A device share sheet may carry the PDF and message, but cannot preselect the Excel recipient and may discard the text. Alternatively, download the PDF and open the addressed WhatsApp chat; attach the PDF yourself. Nothing is sent automatically. Mark a local follow-up status manually.
-5. **Back up** from Settings before moving browsers/devices, reinstalling or clearing site data. On the destination, choose the JSON and confirm **Replace** or **Merge**. Imported IDs/settings win in a merge; existing local-only entries are retained. The file format is versioned and SHA-256 checked, but the checksum is **not** an authenticity or encryption mechanism. Files over 250 MB are refused by the importer.
+```text
+src/pages/          User workflows: upload, templates, generate, history, settings
+src/components/     Layout, editor and reusable interface
+src/db/             PGlite schema, migrations and persistence
+src/lib/            PDF generation, merging and backup/restore
+src/locales/        English, Marathi and Hindi UI strings
+public/             Icons and static PWA assets
+tests/              Database and browser smoke tests
+docs/               Design audit, release guide and attribution
+.github/workflows/  Verification and GitHub Pages deployment
+```
 
-**Recommended batch size:** under 100 records. PDF generation and backup/restore happen in browser memory; large batches/files need adequate device RAM and storage. PDF text extraction may list Devanagari matras out of visual order despite correctly shaped selectable text—visually inspect important PDFs.
+Data flow: **spreadsheet → local PGlite rows → template merge/preview → browser-generated PDFs → local history/download**. Settings can export the workspace to a portable JSON file. A backup is the way to migrate between browser origins or devices; installing the PWA is **not** sync.
 
-## Privacy, persistence and compatibility
+## Configuration and deployment
 
-LetterDock is static and has **no backend**. PGlite stores personal spreadsheet data, templates, assets and PDFs in IndexedDB **on this browser origin**. Clearing site data, switching browsers/profiles/origins or uninstalling may remove it; export backups regularly. Installing the PWA does not provide sync. The first online visit precaches app code, PDF/Excel tools, PGlite and fonts (~28 MB); wait for completion before going offline. Offline generation works, but WhatsApp does not.
+`VITE_BASE_PATH` sets Vite's base URL. Use `/` for a root site (or the default dev server), and `/LetterDock/` for the intended GitHub Pages project site. Hash routes (`#/generate`, etc.) work on static hosting without a rewrite server. The workflow [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) builds from `main`, verifies lint and the database test, sets the Pages base path, and publishes `dist/` on non-PR runs.
 
-The IndexedDB directory identifier remains `idb://lettera-bulk-db` **intentionally** so existing users of the previous branding retain their data on the same origin. New backups use `letterdock-workspace` v1, and Restore still accepts valid `lettera-workspace` v1 exports from older versions. Rebranding does not move data between distinct browser origins; use Settings backup/restore for migration.
-
-WhatsApp sharing uses the browser Web Share API or `wa.me`, not the Business API. A resolved share-sheet request only means the OS accepted the handoff. The app cannot verify delivery, reading, attachment retention or the chosen recipient. Ten-digit fallback numbers default to country code `91`; otherwise include an international country code. Verify the chat and attachment before pressing Send.
-
-## GitHub Pages deployment — `rajeshlande/LetterDock`
-
-The workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) checks out `main`, runs lint and the database test, builds with `VITE_BASE_PATH=/LetterDock/`, and deploys `dist`. Hash routing keeps routes working on static Pages. PRs run verification but do not deploy.
-
-**Recommended: push from the Git bundle in the source ZIP** (it contains the full local history and release tag):
+To publish the **latest local** commits when they are not yet on GitHub, the downloadable `LetterDock-source.zip` includes a full-history `LetterDock.bundle`. From the extracted ZIP's parent directory:
 
 ```bash
-# From the extracted ZIP's parent folder, where LetterDock.bundle is located:
 git clone LetterDock.bundle LetterDock
 cd LetterDock
 git remote set-url origin https://github.com/rajeshlande/LetterDock.git
-git push -u origin main
+git fetch origin
+git log --oneline --left-right HEAD...origin/main   # inspect divergence before pushing
+git push -u origin main                         # only if a fast-forward is possible
 git push origin v0.7.0
 ```
 
-If working in the original project checkout instead, use `git remote add origin https://github.com/rajeshlande/LetterDock.git` (or `git remote set-url origin ...` if it exists), then the two `git push` commands above. Authenticate with your GitHub account when Git asks. Do **not** force-push over unrelated remote history; if the repository is no longer empty, fetch and reconcile first.
+If you already have an authenticated checkout with these commits, push its `main` instead. **Never force-push** over unrelated remote work; reconcile divergent branches first. In the GitHub repository, choose **Settings → Pages → Build and deployment → Source: GitHub Actions**. Check [Actions](https://github.com/rajeshlande/LetterDock/actions) for a successful **Verify and deploy LetterDock** run before treating the public URL as live. No Pages-specific secret is required.
 
-In the repository's **Settings → Pages**, choose **Build and deployment → Source: GitHub Actions**. Confirm the **Deploy to GitHub Pages** workflow finishes successfully at `https://github.com/rajeshlande/LetterDock/actions`; then open **https://rajeshlande.github.io/LetterDock/**. GitHub Actions cannot publish until the repo has the workflow on `main` and Pages is configured. No secrets are needed for Pages itself.
+## Privacy, security and limitations
 
-## Development and releases
+- **Local storage is origin-specific.** Spreadsheet rows, templates, signatures and PDFs are stored in IndexedDB for the current browser origin. Clearing site data, changing profiles/origins or uninstalling may delete them. Export backups regularly; backups include private content and **are not encrypted**.
+- **Backup integrity is not encryption or authentication.** Import verifies SHA-256 and rejects files larger than 250 MB. On Merge, imported IDs/settings win; local-only entries remain. Replace replaces the local workspace.
+- **Offline is conditional.** Let the initial online load finish so the service worker caches application code, fonts, PGlite and PDF/Excel tools (around 28 MB). Offline letter generation then works; opening WhatsApp still needs connectivity.
+- **WhatsApp is manual.** The app uses the browser Web Share API or `wa.me`, not the WhatsApp Business API. A successful handoff does not prove the intended recipient, attachment, delivery or read status. Ten-digit fallback numbers default to country code `91`; include an international code for other countries.
+- **Data compatibility is intentional.** The IndexedDB directory remains `idb://lettera-bulk-db` to preserve existing data on the same origin. Backups use `letterdock-workspace` v1; valid older `lettera-workspace` v1 backups remain importable. Rebranding does not automatically move data to a new origin.
+- **PDF quality:** Devanagari text may extract with matras in a different order than its visually correct presentation. Verify important output visually before sending or printing.
 
-- Architecture: React + TypeScript + Vite + Tailwind; PGlite/IndexedDB persistence; TipTap editor; pdfmake PDFs; Workbox PWA. All UI labels should be updated together in `src/locales/{en,mr,hi}.json`.
-- Source map: `src/pages/` workflows, `src/db/` schema/migrations, `src/lib/` merging/PDF/backup, `src/components/` UI. Tests are under `tests/`.
-- [Contributing](CONTRIBUTING.md) describes verification and compatibility requirements. [Release guide](docs/RELEASING.md) defines semantic versioning, changelog entries, tags and bundle updates. [AGENTS.md](AGENTS.md) contains project-specific agent guidance. The [Unslop UI audit](docs/UNSLOP_AUDIT.md) documents a scoped design review, the approved direction and the focused fixes applied afterward.
-- Fonts and their OFL notices are under `licenses/fonts/`. The WhatsApp logo's source and trademark notes are in [icon credits](docs/ICON_CREDITS.md); other UI icons use Lucide.
-- **Code license:** no project-wide license is declared. Do not assume rights beyond those granted separately for bundled third-party assets.
+## Testing and contributing
+
+Run `npm run verify` before a change. To run browser smoke tests, first start a Pages-path preview on port 4173 using the build/preview commands above, then run:
+
+```bash
+node tests/controls-browser.mjs
+node tests/whatsapp-browser.mjs
+node tests/backup-browser.mjs
+# For another port: TEST_ORIGIN=http://127.0.0.1:4174 node tests/controls-browser.mjs
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for changes, test expectations and data-compatibility rules. File bugs or proposals in [GitHub Issues](https://github.com/rajeshlande/LetterDock/issues); **do not attach real spreadsheets, phone numbers, signatures, backups or PDFs**. Update all three locale files and the [changelog](CHANGELOG.md) for user-visible changes.
+
+## Roadmap and releases
+
+The current tagged release is **v0.7.0**. The Unslop UI follow-up and this README are subsequent local, unreleased changes until pushed and released. [CHANGELOG.md](CHANGELOG.md) records what changed; [docs/RELEASING.md](docs/RELEASING.md) describes versioning, checks, tags and bundles. Potential future improvements should be proposed in Issues rather than assumed to be scheduled; cross-device sync and verified WhatsApp delivery **do not exist** in this version.
+
+## License and acknowledgements
+
+**Application code has no declared project-wide license.** Public availability of the repository does not itself grant reuse rights. Third-party assets retain their own terms: bundled fonts have notices under [`licenses/fonts/`](licenses/fonts/); the WhatsApp logo's SVG Repo source and trademark caveat are in [icon credits](docs/ICON_CREDITS.md); interface icons come from [Lucide](https://lucide.dev/). The locally included [Unslop](docs/AGENT_SKILLS.md) guidance is attributed to Damir Sokolovsky under CC BY 4.0.
+
+This README's structure was informed by [Giorgi Kobaidze's README guide](https://dev.to/georgekobaidze/15-essential-sections-every-readme-needs-give-your-project-what-it-deserves-fie) and [Best-README-Template](https://github.com/othneildrew/Best-README-Template), adapted to LetterDock's actual behaviour rather than copied as a generic template.
