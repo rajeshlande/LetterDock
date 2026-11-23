@@ -76,7 +76,21 @@
     "demo": "Load demo batch (6 sample employees)",
     "sample": "Download sample Excel",
     "batchName": "Batch name",
-    "batchNamePlaceholder": "e.g. Appointments – Dec 2026"
+    "batchNamePlaceholder": "e.g. Appointments – Dec 2026",
+    "uploadedTitle": "Uploaded data",
+    "uploadedSubtitle": "Saved spreadsheet batches on this device. View their rows, continue generating, or delete a batch.",
+    "savedBatchCount": "{{count}} saved batches",
+    "noUploaded": "No saved uploads yet. Import a spreadsheet or load the demo to see it here.",
+    "viewData": "View rows",
+    "hideData": "Hide rows",
+    "openGenerate": "Generate letters",
+    "deleteBatch": "Delete batch",
+    "deleteConfirm": "Delete \"{{name}}\" and all its rows, generated PDFs, and status history from this device? This cannot be undone.",
+    "deleteSuccess": "Batch and its data deleted.",
+    "loadingData": "Loading rows…",
+    "showingSavedRows": "Showing {{from}}–{{to}} of {{count}} rows",
+    "previousPage": "Previous",
+    "nextPage": "Next"
   },
   "templates": {
     "title": "Templates",

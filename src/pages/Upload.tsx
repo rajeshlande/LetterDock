@@ -3,16 +3,18 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   UploadCloud, FileSpreadsheet, Loader2, Table2, Columns3, CheckCircle2,
-  Download, FlaskConical, ArrowRight, AlertTriangle,
+  Download, FlaskConical, ArrowRight, AlertTriangle, Eye, Trash2, ChevronUp,
 } from 'lucide-react'
 import { MAX_SPREADSHEET_BYTES, readSheetNames, parseSheet } from '@/lib/excel'
 import { SAMPLE_ROWS, downloadSampleExcel } from '@/lib/sample'
-import { createBatch, initDb } from '@/db'
+import { createBatch, deleteBatch, listBatches, listRecords } from '@/db'
+import type { BatchWithStats, RecordRow } from '@/types'
+import { formatWhen } from '@/lib/format'
 import { useToasts } from '@/store'
 import clsx from '@/components/clsx'
 
 export default function Upload() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const toast = useToasts(s => s.push)
   const navigate = useNavigate()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -27,8 +29,23 @@ export default function Upload() {
   const [saving, setSaving] = useState(false)
   const [dragOver, setDragOver] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [savedBatches, setSavedBatches] = useState<BatchWithStats[]>([])
+  const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null)
+  const [savedRows, setSavedRows] = useState<RecordRow[]>([])
+  const [savedPage, setSavedPage] = useState(0)
+  const [savedLoading, setSavedLoading] = useState(true)
+  const [rowsLoading, setRowsLoading] = useState(false)
+  const [deletingBatchId, setDeletingBatchId] = useState<string | null>(null)
+  const rowsRequest = useRef(0)
 
-  useEffect(() => { initDb().catch(console.error) }, [])
+  const refreshSavedBatches = useCallback(async () => {
+    try { setSavedBatches(await listBatches()) }
+    catch (e) { toast('error', String(e)) }
+    finally { setSavedLoading(false) }
+  }, [toast])
+
+  // eslint-disable-next-line react/set-state-in-effect -- load persisted batches from IndexedDB on mount
+  useEffect(() => { void refreshSavedBatches() }, [refreshSavedBatches])
 
   const applySheet = useCallback((data: ArrayBuffer, sheet: string) => {
     const parsed = parseSheet(data, sheet)
@@ -82,6 +99,49 @@ export default function Upload() {
     if (bufferRef.current) applySheet(bufferRef.current, sheet)
   }
 
+  const toggleSavedBatch = async (id: string) => {
+    if (selectedBatchId === id) {
+      rowsRequest.current++
+      setSelectedBatchId(null)
+      setSavedRows([])
+      setSavedPage(0)
+      return
+    }
+    const request = ++rowsRequest.current
+    setSelectedBatchId(id)
+    setSavedRows([])
+    setSavedPage(0)
+    setRowsLoading(true)
+    try {
+      const result = await listRecords(id)
+      if (rowsRequest.current === request) setSavedRows(result)
+    } catch (e) {
+      if (rowsRequest.current === request) toast('error', String(e))
+    } finally {
+      if (rowsRequest.current === request) setRowsLoading(false)
+    }
+  }
+
+  const removeSavedBatch = async (batch: BatchWithStats) => {
+    if (!window.confirm(t('upload.deleteConfirm', { name: batch.filename }))) return
+    setDeletingBatchId(batch.id)
+    try {
+      await deleteBatch(batch.id)
+      if (selectedBatchId === batch.id) {
+        rowsRequest.current++
+        setSelectedBatchId(null)
+        setSavedRows([])
+        setSavedPage(0)
+      }
+      await refreshSavedBatches()
+      toast('success', t('upload.deleteSuccess'))
+    } catch (e) {
+      toast('error', String(e))
+    } finally {
+      setDeletingBatchId(null)
+    }
+  }
+
   const save = async () => {
     if (rows.length === 0) return
     setSaving(true)
@@ -109,6 +169,14 @@ export default function Upload() {
       setSaving(false)
     }
   }
+
+  const selectedBatch = savedBatches.find(batch => batch.id === selectedBatchId)
+  const savedColumns = Object.keys(savedRows[0]?.data ?? {})
+  const savedPageSize = 20
+  const savedPageCount = Math.max(1, Math.ceil(savedRows.length / savedPageSize))
+  const savedPageRows = savedRows.slice(savedPage * savedPageSize, (savedPage + 1) * savedPageSize)
+  const savedFrom = savedRows.length ? savedPage * savedPageSize + 1 : 0
+  const savedTo = Math.min((savedPage + 1) * savedPageSize, savedRows.length)
 
   return (
     <div className="space-y-6">
@@ -210,6 +278,93 @@ export default function Upload() {
           </div>
         </div>
       )}
+
+      <section className="card overflow-hidden" aria-labelledby="uploaded-data-title">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-[#fcfcff] px-4 py-4 sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><FileSpreadsheet size={20} /></span>
+            <div className="min-w-0">
+              <h2 id="uploaded-data-title" className="font-semibold text-slate-900">{t('upload.uploadedTitle')}</h2>
+              <p className="mt-0.5 text-xs text-slate-500">{t('upload.uploadedSubtitle')}</p>
+            </div>
+          </div>
+          {!savedLoading && savedBatches.length > 0 && <span className="chip bg-brand-50 text-brand-800 border border-brand-100">{t('upload.savedBatchCount', { count: savedBatches.length })}</span>}
+        </div>
+
+        {savedLoading ? (
+          <div className="flex items-center gap-2 p-5 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" />{t('common.loading')}</div>
+        ) : savedBatches.length === 0 ? (
+          <p className="p-5 text-sm text-slate-500">{t('upload.noUploaded')}</p>
+        ) : (
+          <div className="divide-y divide-slate-200">
+            {savedBatches.map(batch => (
+              <article key={batch.id} className="p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <FileSpreadsheet size={19} className="mt-0.5 shrink-0 text-brand-700" />
+                    <div className="min-w-0">
+                      <h3 className="break-words text-sm font-semibold text-slate-900" title={batch.filename}>{batch.filename}</h3>
+                      <p className="mt-1 text-xs text-slate-500">{batch.sheetName} · {batch.rowCount} {t('common.rows')} · {formatWhen(batch.uploadedAt, i18n.language)}</p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        <span className="chip bg-emerald-50 text-emerald-800 border border-emerald-100">{batch.generatedCount} {t('common.status.generated')}</span>
+                        {batch.failedCount > 0 && <span className="chip bg-red-50 text-red-700 border border-red-100">{batch.failedCount} {t('common.status.failed')}</span>}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="grid w-full grid-cols-1 gap-2 sm:w-auto sm:grid-cols-3">
+                    <button type="button" className="btn-smooth justify-center text-xs" aria-expanded={selectedBatchId === batch.id} onClick={() => void toggleSavedBatch(batch.id)}>
+                      {selectedBatchId === batch.id ? <ChevronUp size={15} /> : <Eye size={15} />}
+                      {selectedBatchId === batch.id ? t('upload.hideData') : t('upload.viewData')}
+                    </button>
+                    <button type="button" className="btn-raised justify-center text-xs" onClick={() => navigate('/generate', { state: { batchId: batch.id } })}>
+                      <ArrowRight size={15} />{t('upload.openGenerate')}
+                    </button>
+                    <button type="button" className="btn-danger justify-center text-xs" disabled={deletingBatchId !== null} onClick={() => void removeSavedBatch(batch)}>
+                      {deletingBatchId === batch.id ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+                      {t('upload.deleteBatch')}
+                    </button>
+                  </div>
+                </div>
+
+                {selectedBatchId === batch.id && (
+                  <div className="mt-4 border-t border-slate-200 pt-4">
+                    {rowsLoading ? (
+                      <div className="flex items-center gap-2 py-4 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" />{t('upload.loadingData')}</div>
+                    ) : savedRows.length === 0 ? (
+                      <p className="py-4 text-sm text-slate-500">{t('upload.noRows')}</p>
+                    ) : (
+                      <>
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                          <p className="max-w-full break-words text-xs text-slate-500"><span className="font-semibold text-slate-700">{selectedBatch?.filename}</span> · {t('upload.showingSavedRows', { from: savedFrom, to: savedTo, count: savedRows.length })}</p>
+                          {savedPageCount > 1 && <div className="flex items-center gap-2">
+                            <button type="button" className="btn-raised !min-h-9 !px-3 text-xs" disabled={savedPage === 0} onClick={() => setSavedPage(page => Math.max(0, page - 1))}>{t('upload.previousPage')}</button>
+                            <span className="text-xs tabular-nums text-slate-500">{savedPage + 1} / {savedPageCount}</span>
+                            <button type="button" className="btn-raised !min-h-9 !px-3 text-xs" disabled={savedPage + 1 >= savedPageCount} onClick={() => setSavedPage(page => Math.min(savedPageCount - 1, page + 1))}>{t('upload.nextPage')}</button>
+                          </div>}
+                        </div>
+                        <div className="max-h-80 overflow-auto rounded-xl border border-slate-200">
+                          <table className="min-w-full text-left">
+                            <thead className="sticky top-0 bg-slate-50"><tr>
+                              <th className="th">#</th>
+                              {savedColumns.map(column => <th key={column} className="th">{column}</th>)}
+                            </tr></thead>
+                            <tbody className="bg-white">
+                              {savedPageRows.map(record => <tr key={record.id} className="odd:bg-white even:bg-slate-50/60">
+                                <td className="td text-xs text-slate-500">{record.rowNumber}</td>
+                                {savedColumns.map(column => <td key={column} className="td whitespace-nowrap">{record.data[column]}</td>)}
+                              </tr>)}
+                            </tbody>
+                          </table>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   )
 }
