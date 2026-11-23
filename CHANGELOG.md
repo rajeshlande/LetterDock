@@ -6,7 +6,7 @@ All notable project changes are tracked here. The format follows [Keep a Changel
 
 ### Added
 - Generate and History can export all selected letters as one combined PDF while retaining separate PDFs in ZIP archives; archive filenames are made unique to prevent duplicate names from overwriting entries.
-- Added GNU GPL-3.0-only licensing for project-owned application code, with third-party asset licensing called out separately. Replace the `[Copyright Holder]` placeholder in `COPYRIGHT` before publishing.
+- Added GNU GPL-3.0-only licensing for project-owned application code, with third-party asset licensing called out separately. Replace the Rajesh Lande placeholder in `COPYRIGHT` before publishing.
 - Attributed Unslop design guidance and a scoped audit in `docs/UNSLOP_AUDIT.md`.
 
 ### Fixed
