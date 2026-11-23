@@ -7,6 +7,9 @@ All notable project changes are tracked here. The format follows [Keep a Changel
 ### Added
 - Attributed Unslop design guidance and a scoped audit in `docs/UNSLOP_AUDIT.md`.
 
+### Fixed
+- Generate's batch/template selection grid now uses an explicit mobile-first single-column track, preventing card content from expanding beyond the content area on narrow phones and tablets.
+
 ### Changed
 - Reworked the web-app README with local demo screenshots, navigation, user workflow, architecture, setup/deployment instructions, privacy limits and project-specific credits.
 - Follow-up polish in requested low → medium → high order: clearer Dashboard stat links and empty state, reduced broad motion, calmer labels and larger mobile controls.

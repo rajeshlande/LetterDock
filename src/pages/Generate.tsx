@@ -174,7 +174,7 @@ export default function Generate() {
 
       <div className="space-y-5">
         {/* Clear batch/template choices, then one action for unfinished rows. */}
-        <div className="grid md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_280px] gap-4 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_280px] gap-4 items-stretch">
           <section className="card p-5 border-t-[3px] border-t-[#cbd8ea]">
             <div className="flex justify-between items-center mb-3"><div><span className="text-[10px] font-semibold text-slate-600">{t('generateUX.stepOne')}</span><div className="font-semibold text-slate-900">{t('generate.selectBatch')}</div></div><Link to="/upload" className="text-xs font-semibold text-brand-700 hover:underline">{t('generateUX.newBatch')}</Link></div>
             {batches.length === 0 ? (
