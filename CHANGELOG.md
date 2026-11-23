@@ -5,7 +5,7 @@ All notable project changes are tracked here. The format follows [Keep a Changel
 ## [Unreleased]
 
 ### Added
-- Added GNU GPL-3.0-only licensing for project-owned application code, with third-party asset licensing called out separately. Replace the `[Copyright Holder]` placeholder in `COPYRIGHT` before publishing.
+- Added GNU GPL-3.0-only licensing for project-owned application code, with third-party asset licensing called out separately. Replace the Rajesh Lande placeholder in `COPYRIGHT` before publishing.
 - Attributed Unslop design guidance and a scoped audit in `docs/UNSLOP_AUDIT.md`.
 
 ### Fixed
