@@ -11,6 +11,7 @@ import {
 } from '@/db'
 import { generateLetterPdf } from '@/lib/pdf'
 import { downloadBase64Pdf, formatWhen } from '@/lib/format'
+import { addPdfToZip, downloadCombinedPdf } from '@/lib/pdfExport'
 import { printLetterHtml } from '@/lib/print'
 import { renderLetterheadHtml } from '@/lib/letterHtml'
 import { mergeTemplatePreview } from '@/lib/merge'
@@ -32,6 +33,7 @@ export default function History() {
   const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q') ?? '')
   useEffect(() => { setQuery(new URLSearchParams(location.search).get('q') ?? '') }, [location.search])
   const [busy, setBusy] = useState<string | null>(null)
+  const [combinedProgress, setCombinedProgress] = useState<{ done: number; total: number } | null>(null)
   const [share, setShare] = useState<{ record: HistoryItem; template: Template; companyName: string } | null>(null)
   const [shareBusy, setShareBusy] = useState<string | null>(null)
   const openShare = async (item: HistoryItem) => {
@@ -114,9 +116,10 @@ export default function History() {
     setBusy('__zip__')
     try {
       const zip = new JSZip()
+      const usedNames = new Set<string>()
       for (const item of generated) {
         const pdf = await getPdf(item.id)
-        if (pdf) zip.file(pdf.filename, pdf.pdfBase64, { base64: true })
+        if (pdf) addPdfToZip(zip, pdf, usedNames)
       }
       const blob = await zip.generateAsync({ type: 'blob' })
       const url = URL.createObjectURL(blob)
@@ -124,6 +127,30 @@ export default function History() {
       a.href = url; a.download = 'letters.zip'; a.click()
       setTimeout(() => URL.revokeObjectURL(url), 5000)
     } finally {
+      setBusy(null)
+    }
+  }
+
+  const downloadCombined = async () => {
+    const generated = filtered.filter(i => i.hasPdf)
+    if (generated.length === 0) return
+    setBusy('__combined__')
+    setCombinedProgress({ done: 0, total: generated.length })
+    try {
+      async function* storedPdfs() {
+        for (const item of generated) {
+          const pdf = await getPdf(item.id)
+          if (pdf) yield pdf
+        }
+      }
+      const count = await downloadCombinedPdf(storedPdfs(), 'letters-combined.pdf', done => {
+        setCombinedProgress({ done, total: generated.length })
+      })
+      toast('success', t('generate.combinedReady', { count }))
+    } catch (error) {
+      toast('error', error instanceof Error ? error.message : String(error))
+    } finally {
+      setCombinedProgress(null)
       setBusy(null)
     }
   }
@@ -146,11 +173,17 @@ export default function History() {
           <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-[-.035em] text-brand-950 flex items-center gap-2"><HistoryIcon className="text-gold-500" /> {t('history.title')}</h1>
           <p className="mt-1 text-sm text-slate-600 max-w-2xl">{t('history.subtitle')}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 sm:justify-end">
           {batchFilter !== 'all' && (
             <button className="btn-danger text-xs" onClick={removeBatch}><Trash2 size={14} /> {t('history.deleteBatch')}</button>
           )}
-          <button className="btn-primary text-xs" onClick={downloadZip} disabled={generatedInView === 0 || busy === '__zip__'}>
+          <button className="btn-smooth text-xs justify-center" onClick={downloadCombined} disabled={generatedInView === 0 || busy !== null}>
+            {busy === '__combined__' ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
+            {busy === '__combined__' && combinedProgress
+              ? t('generate.combining', combinedProgress)
+              : t('generate.downloadCombined', { count: generatedInView })}
+          </button>
+          <button className="btn-primary text-xs justify-center" onClick={downloadZip} disabled={generatedInView === 0 || busy !== null}>
             {busy === '__zip__' ? <Loader2 size={14} className="animate-spin" /> : <Archive size={14} />} {t('common.downloadAll')} ({generatedInView})
           </button>
         </div>

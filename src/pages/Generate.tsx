@@ -13,6 +13,7 @@ import type { BatchWithStats, Letterhead, RecordRow, Template, Signature } from 
 import { generateLetterPdf } from '@/lib/pdf'
 import { mergeFilenamePattern, mergeTemplatePreview } from '@/lib/merge'
 import { sanitizeFilename, downloadBase64Pdf } from '@/lib/format'
+import { addPdfToZip, downloadCombinedPdf } from '@/lib/pdfExport'
 import { printLetterHtml } from '@/lib/print'
 import { useToasts } from '@/store'
 import LanguageChip from '@/components/LanguageChip'
@@ -38,6 +39,7 @@ export default function Generate() {
   const [templateId, setTemplateId] = useState<string>(state.templateId ?? '')
   const [records, setRecords] = useState<RecordRow[]>([])
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
+  const [combinedProgress, setCombinedProgress] = useState<{ done: number; total: number } | null>(null)
   const [busyRow, setBusyRow] = useState<string | null>(null)
   const [preview, setPreview] = useState<PreviewState>(null)
   const [shareRecord, setShareRecord] = useState<RecordRow | null>(null)
@@ -128,9 +130,10 @@ export default function Generate() {
     setBusyRow('__zip__')
     try {
       const zip = new JSZip()
+      const usedNames = new Set<string>()
       for (const rec of generated) {
         const pdf = await getPdf(rec.id)
-        if (pdf) zip.file(pdf.filename, pdf.pdfBase64, { base64: true })
+        if (pdf) addPdfToZip(zip, pdf, usedNames)
       }
       const blob = await zip.generateAsync({ type: 'blob' })
       const url = URL.createObjectURL(blob)
@@ -138,6 +141,31 @@ export default function Generate() {
       a.href = url; a.download = 'letters.zip'; a.click()
       setTimeout(() => URL.revokeObjectURL(url), 5000)
     } finally { setBusyRow(null) }
+  }
+
+  const downloadCombined = async () => {
+    const generated = records.filter(r => r.status === 'generated')
+    if (generated.length === 0) return
+    setBusyRow('__combined__')
+    setCombinedProgress({ done: 0, total: generated.length })
+    try {
+      async function* storedPdfs() {
+        for (const rec of generated) {
+          const pdf = await getPdf(rec.id)
+          if (pdf) yield pdf
+        }
+      }
+      const batchName = sanitizeFilename((batch?.filename ?? 'letters').replace(/\.[^.]+$/, ''))
+      const count = await downloadCombinedPdf(storedPdfs(), `${batchName}-combined.pdf`, done => {
+        setCombinedProgress({ done, total: generated.length })
+      })
+      toast('success', t('generate.combinedReady', { count }))
+    } catch (error) {
+      toast('error', error instanceof Error ? error.message : String(error))
+    } finally {
+      setCombinedProgress(null)
+      setBusyRow(null)
+    }
   }
 
   const statusChip = (s: RecordRow['status']) => s === 'generated'
@@ -238,7 +266,13 @@ export default function Generate() {
               </div>
             )}
             {doneCount > 0 && <button className="mt-2 text-xs font-semibold text-brand-700 hover:underline disabled:opacity-50" disabled={progress !== null} onClick={() => generateAll(true)}>{t('generateUX.regenerateAll')}</button>}
-            <button className="btn-raised w-full justify-center mt-2 text-xs" onClick={downloadZip} disabled={doneCount === 0 || busyRow === '__zip__'}>
+            <button className="btn-smooth w-full justify-center mt-2 text-xs" onClick={downloadCombined} disabled={doneCount === 0 || busyRow !== null || progress !== null}>
+              {busyRow === '__combined__' ? <Loader2 size={15} className="animate-spin" /> : <FileText size={15} />}
+              {busyRow === '__combined__' && combinedProgress
+                ? t('generate.combining', combinedProgress)
+                : t('generate.downloadCombined', { count: doneCount })}
+            </button>
+            <button className="btn-raised w-full justify-center mt-2 text-xs" onClick={downloadZip} disabled={doneCount === 0 || busyRow !== null || progress !== null}>
               {busyRow === '__zip__' ? <Loader2 size={15} className="animate-spin" /> : <Archive size={15} />} {t('generate.zipAll')}
             </button>
           </div>

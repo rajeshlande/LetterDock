@@ -31,7 +31,7 @@ Screenshots below show **local demo data**, not real employee records.
 
 - **Import and personalise:** read `.xlsx`, `.xls` and `.csv` files; merge Excel `{{Column}}` values plus `{{today}}` and `{{company_name}}` into templates.
 - **Write and preview:** use the rich-text editor, letterhead/logo, page layout, signature images, filename patterns and live per-record preview. Templates and interface labels support English, Marathi and Hindi.
-- **Produce PDFs:** generate unfinished rows in a batch, regenerate deliberately after edits, and download individual PDFs or a ZIP. PDFs contain selectable Unicode text with embedded fonts; inspect important Devanagari PDFs visually before use.
+- **Produce PDFs:** generate unfinished rows in a batch, regenerate deliberately after edits, and download individual PDFs, one combined PDF, or a ZIP containing the separate PDFs. PDFs contain selectable Unicode text with embedded fonts; inspect important Devanagari PDFs visually before use.
 - **Work across screens and offline:** install the PWA after its first successful online load; generate letters offline on that browser. Desktop has a collapsible light/dark sidebar; phones retain a six-destination bottom bar.
 - **Track and move work:** search/filter records and use History; export a complete JSON workspace backup and restore with Replace or Merge.
 - **Prepare WhatsApp sharing:** hand a generated PDF to a supported device share sheet, or download it and open an addressed chat with a prefilled message. The fallback requires **manually attaching** the PDF. Statuses are manually recorded notes, **not verified delivery receipts**.
@@ -40,7 +40,7 @@ Screenshots below show **local demo data**, not real employee records.
 
 1. Go to **Upload Excel** and choose a spreadsheet, or load the six-record demo. Review the detected rows and save the batch.
 2. In **Templates**, select or edit a letter. Insert column placeholders, choose a language/font and preview a sample row; add optional signatures or a letterhead.
-3. In **Generate**, choose a batch and template, create the remaining PDFs, then inspect and download individual letters or the ZIP. Use **History** to review generated work.
+3. In **Generate**, choose a batch and template, create the remaining PDFs, then download individual letters, combine all generated letters into one PDF, or download a ZIP of separate PDFs. **History** offers the same combined-PDF and separate-PDF ZIP exports for the currently filtered records.
 4. To share, check the merged recipient and message. The share sheet may offer a PDF, but its recipient and message handling vary by device. The alternate path downloads the PDF and opens WhatsApp; **attach the file and press Send yourself**. Record a follow-up status manually.
 5. From **Settings**, download a workspace backup before moving browsers/devices, reinstalling or clearing storage. On the destination, select the JSON and confirm **Replace** or **Merge**. Keep that file private.
 
@@ -66,7 +66,7 @@ To build locally, run `npm run build`; to view the built app, run `npm run previ
 
 ## Architecture and project structure
 
-LetterDock is a static **React + TypeScript + Vite** app styled with **Tailwind CSS**. **PGlite** persists the workspace in IndexedDB. **TipTap** edits templates; spreadsheet parsing, **pdfmake** and **JSZip** handle import and export; **Workbox** caches PWA assets. No application server receives workbook rows or generated PDFs.
+LetterDock is a static **React + TypeScript + Vite** app styled with **Tailwind CSS**. **PGlite** persists the workspace in IndexedDB. **TipTap** edits templates; spreadsheet parsing, **pdfmake**, **pdf-lib** and **JSZip** handle import and PDF export; **Workbox** caches PWA assets. No application server receives workbook rows or generated PDFs.
 
 ```text
 src/pages/          User workflows: upload, templates, generate, history, settings
