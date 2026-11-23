@@ -4,9 +4,7 @@
 
 LetterDock is a local-first, installable web app for preparing English, Marathi and Hindi letters in batches. Import Excel data, design a reusable template, preview each record and export selectable-text PDFs. No account or server is needed to generate letters; the workspace is stored in the browser, so **back it up before clearing site data or changing devices**.
 
-[How to use it](#usage) · [Run locally](#getting-started) · [Deploy to GitHub Pages](#configuration-and-deployment) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/rajeshlande/LetterDock/issues)
-
-> **Public site:** [rajeshlande.github.io/LetterDock](https://rajeshlande.github.io/LetterDock/) is the intended deployment URL, **not a verified live demo**. To publish, push the current `main`, select **GitHub Actions** in repository Settings → Pages, and confirm the deployment workflow succeeds.
+[How to use it](#usage) · [Run locally](#getting-started) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/rajeshlande/LetterDock/issues)
 
 ## Contents
 
@@ -15,17 +13,15 @@ LetterDock is a local-first, installable web app for preparing English, Marathi 
 - [Usage](#usage)
 - [Getting started](#getting-started)
 - [Architecture and project structure](#architecture-and-project-structure)
-- [Configuration and deployment](#configuration-and-deployment)
 - [Privacy, security and limitations](#privacy-security-and-limitations)
-- [Testing and contributing](#testing-and-contributing)
-- [Roadmap and releases](#roadmap-and-releases)
+- [Contributing](#contributing)
 - [License and acknowledgements](#license-and-acknowledgements)
 
 ## Overview
 
 A typical batch starts with a spreadsheet whose first row contains column names (for example, `Name`, `Employee ID`, `Address`). LetterDock substitutes those columns into a letter template, then creates one PDF per data row. Use it to prepare employment, appointment or other repeatable letters while retaining manual control over review and sharing.
 
-Screenshots below show **local demo data**, not a public deployment or real employee records.
+Screenshots below show **local demo data**, not real employee records.
 
 | Desktop: batch, template and output | Mobile: the same workflow with bottom navigation |
 | --- | --- |
@@ -54,7 +50,7 @@ Screenshots below show **local demo data**, not a public deployment or real empl
 
 ### Prerequisites
 
-- Node.js **22** and npm (the versions used by CI).
+- Node.js **22** and npm.
 - A modern browser with IndexedDB. For PWA installation and device sharing, use HTTPS or localhost.
 
 ```bash
@@ -64,24 +60,9 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite (normally `http://localhost:5173`). **No environment secrets, API key or backend** are needed. If the remote has not yet received the local documentation/UI commits, use the source bundle described under [Deployment](#configuration-and-deployment) instead of expecting those changes from `git clone`.
+Open the URL printed by Vite (normally `http://localhost:5173`). **No environment secrets, API key or backend** are needed.
 
-For a Pages-path production build:
-
-```bash
-VITE_BASE_PATH=/LetterDock/ npm run build
-VITE_BASE_PATH=/LetterDock/ npm run preview
-# Visit http://localhost:4173/LetterDock/#/
-```
-
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Start the Vite development server |
-| `npm run build` | Type-check and build the static PWA into `dist/` |
-| `npm run preview` | Serve a production build locally |
-| `npm run lint` | Run oxlint; some existing warnings remain |
-| `npm run test:db` | Check database migration and persistence |
-| `npm run verify` | Lint, database test and production build |
+To build locally, run `npm run build`; to view the built app, run `npm run preview` and open the URL Vite prints.
 
 ## Architecture and project structure
 
@@ -94,30 +75,10 @@ src/db/             PGlite schema, migrations and persistence
 src/lib/            PDF generation, merging and backup/restore
 src/locales/        English, Marathi and Hindi UI strings
 public/             Icons and static PWA assets
-tests/              Database and browser smoke tests
 docs/               Design audit, release guide and attribution
-.github/workflows/  Verification and GitHub Pages deployment
 ```
 
 Data flow: **spreadsheet → local PGlite rows → template merge/preview → browser-generated PDFs → local history/download**. Settings can export the workspace to a portable JSON file. A backup is the way to migrate between browser origins or devices; installing the PWA is **not** sync.
-
-## Configuration and deployment
-
-`VITE_BASE_PATH` sets Vite's base URL. Use `/` for a root site (or the default dev server), and `/LetterDock/` for the intended GitHub Pages project site. Hash routes (`#/generate`, etc.) work on static hosting without a rewrite server. The workflow [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) builds from `main`, verifies lint and the database test, sets the Pages base path, and publishes `dist/` on non-PR runs.
-
-To publish the **latest local** commits when they are not yet on GitHub, the downloadable `LetterDock-source.zip` includes a full-history `LetterDock.bundle`. From the extracted ZIP's parent directory:
-
-```bash
-git clone LetterDock.bundle LetterDock
-cd LetterDock
-git remote set-url origin https://github.com/rajeshlande/LetterDock.git
-git fetch origin
-git log --oneline --left-right HEAD...origin/main   # inspect divergence before pushing
-git push -u origin main                         # only if a fast-forward is possible
-git push origin v0.7.0
-```
-
-If you already have an authenticated checkout with these commits, push its `main` instead. **Never force-push** over unrelated remote work; reconcile divergent branches first. In the GitHub repository, choose **Settings → Pages → Build and deployment → Source: GitHub Actions**. Check [Actions](https://github.com/rajeshlande/LetterDock/actions) for a successful **Verify and deploy LetterDock** run before treating the public URL as live. No Pages-specific secret is required.
 
 ## Privacy, security and limitations
 
@@ -128,22 +89,9 @@ If you already have an authenticated checkout with these commits, push its `main
 - **Data compatibility is intentional.** The IndexedDB directory remains `idb://lettera-bulk-db` to preserve existing data on the same origin. Backups use `letterdock-workspace` v1; valid older `lettera-workspace` v1 backups remain importable. Rebranding does not automatically move data to a new origin.
 - **PDF quality:** Devanagari text may extract with matras in a different order than its visually correct presentation. Verify important output visually before sending or printing.
 
-## Testing and contributing
+## Contributing
 
-Run `npm run verify` before a change. To run browser smoke tests, first start a Pages-path preview on port 4173 using the build/preview commands above, then run:
-
-```bash
-node tests/controls-browser.mjs
-node tests/whatsapp-browser.mjs
-node tests/backup-browser.mjs
-# For another port: TEST_ORIGIN=http://127.0.0.1:4174 node tests/controls-browser.mjs
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for changes, test expectations and data-compatibility rules. File bugs or proposals in [GitHub Issues](https://github.com/rajeshlande/LetterDock/issues); **do not attach real spreadsheets, phone numbers, signatures, backups or PDFs**. Update all three locale files and the [changelog](CHANGELOG.md) for user-visible changes.
-
-## Roadmap and releases
-
-The current tagged release is **v0.7.0**. The Unslop UI follow-up and this README are subsequent local, unreleased changes until pushed and released. [CHANGELOG.md](CHANGELOG.md) records what changed; [docs/RELEASING.md](docs/RELEASING.md) describes versioning, checks, tags and bundles. Potential future improvements should be proposed in Issues rather than assumed to be scheduled; cross-device sync and verified WhatsApp delivery **do not exist** in this version.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for change and compatibility guidelines. File bugs or proposals in [GitHub Issues](https://github.com/rajeshlande/LetterDock/issues); **do not attach real spreadsheets, phone numbers, signatures, backups or PDFs**. Update all three locale files and the [changelog](CHANGELOG.md) for user-visible changes.
 
 ## License and acknowledgements
 
