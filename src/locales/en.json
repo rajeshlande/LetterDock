@@ -101,7 +101,13 @@
     "editTemplate": "Edit template",
     "noTemplates": "No templates yet.",
     "language": "Language",
-    "updated": "Updated {{when}}"
+    "updated": "Updated {{when}}",
+    "exportOne": "Export template",
+    "exportAll": "Export template library",
+    "import": "Import template file",
+    "packageTooLarge": "Template package is too large (maximum 30 MB).",
+    "imported": "Imported {{count}} template(s) as new copies.",
+    "importFailed": "Template import failed"
   },
   "editor": {
     "newTitle": "New template",
@@ -132,7 +138,9 @@
     "signatureTip": "Place the cursor in the letter, then click an image. Repeat or insert different signatures as needed.",
     "pdfFont": "PDF font",
     "fontNoto": "Noto Serif Devanagari (default)",
-    "previewSwipe": "Swipe sideways to inspect the full page."
+    "previewSwipe": "Swipe sideways to inspect the full page.",
+    "tiptapHint": "Select text to format it, use the toolbar for letter styles and tables, or press Ctrl/Cmd+F to find and replace. Use the palettes above for merge fields and signatures.",
+    "loadFailed": "Could not load template content"
   },
   "generate": {
     "title": "Generate letters",
@@ -173,6 +181,7 @@
     "title": "Settings",
     "subtitle": "Letterhead, company identity and app language.",
     "letterhead": "Letterhead (printed on every letter)",
+    "portableHint": "Export includes current details, logo, and saved signatures. Import replaces letterhead details and merges signatures without removing existing ones.",
     "companyName": "Company name",
     "address": "Address lines",
     "phone": "Phone",
@@ -206,7 +215,14 @@
     "installNow": "Install LetterDock",
     "installIOS": "On iPhone or iPad: Safari → Share → Add to Home Screen. On other browsers, use the install option in the address bar/menu.",
     "logoFormat": "Use a PNG, JPEG or WebP logo.",
-    "logoSize": "Logo must be under 700 KB."
+    "logoSize": "Logo must be under 700 KB.",
+    "exportLetterhead": "Export letterhead + signatures",
+    "importLetterhead": "Import letterhead",
+    "letterheadExported": "Letterhead package downloaded.",
+    "letterheadFileTooLarge": "Letterhead package is too large (maximum 30 MB).",
+    "letterheadImportConfirm": "Import and save the letterhead details and logo from this file? Existing signatures will be kept; matching signatures are skipped.",
+    "letterheadImported": "Letterhead imported. Added {{count}} new signature(s); existing signatures were kept.",
+    "letterheadImportFailed": "Letterhead import failed"
   },
   "lang": {
     "en": "English",

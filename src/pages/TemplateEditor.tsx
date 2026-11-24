@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useEditor, EditorContent } from '@tiptap/react'
@@ -9,10 +9,20 @@ import { Table } from '@tiptap/extension-table'
 import { TableRow } from '@tiptap/extension-table-row'
 import { TableCell } from '@tiptap/extension-table-cell'
 import { TableHeader } from '@tiptap/extension-table-header'
+import { TextStyleKit } from '@tiptap/extension-text-style'
+import Highlight from '@tiptap/extension-highlight'
+import Subscript from '@tiptap/extension-subscript'
+import Superscript from '@tiptap/extension-superscript'
+import Image from '@tiptap/extension-image'
+import CharacterCount from '@tiptap/extension-character-count'
+import Typography from '@tiptap/extension-typography'
+import FindAndReplace from '@tiptap/extension-find-and-replace'
 import {
   ArrowLeft, Save, Bold, Italic, Underline as UnderlineIcon, Strikethrough,
-  AlignLeft, AlignCenter, AlignRight, List, ListOrdered, Heading1, Heading2, Heading3,
+  AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Heading1, Heading2, Heading3,
   Table as TableIcon, CalendarDays, Building2, AlertTriangle, CheckCircle2, Loader2, PenLine,
+  Undo2, Redo2, Highlighter, Subscript as SubscriptIcon, Superscript as SuperscriptIcon,
+  Link as LinkIcon, Unlink, Image as ImageIcon, Search, Quote, Code2, Minus, X, Rows3, Columns3,
 } from 'lucide-react'
 import { getTemplate, saveTemplate, getLetterhead, listBatches, listRecords, listSignatures } from '@/db'
 import type { Letterhead, LetterLanguage, Template, Signature } from '@/types'
@@ -51,6 +61,11 @@ export default function TemplateEditor() {
   const [sampleRows, setSampleRows] = useState<Record<string, string>[]>(SAMPLE_ROWS)
   const [sampleCols, setSampleCols] = useState<string[]>(SAMPLE_COLUMNS)
   const [sampleIndex, setSampleIndex] = useState(0)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [replaceTerm, setReplaceTerm] = useState('')
+  const [mediaMessage, setMediaMessage] = useState('')
+  const imageInputRef = useRef<HTMLInputElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
 
   // Load template (or leave blank for "new")
   useEffect(() => {
@@ -81,25 +96,83 @@ export default function TemplateEditor() {
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
+      StarterKit.configure({
+        heading: { levels: [1, 2, 3] },
+        link: { openOnClick: false, autolink: true, linkOnPaste: true, HTMLAttributes: { rel: 'noopener noreferrer' } },
+      }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
-      Placeholder.configure({ placeholder: '…' }),
+      TextStyleKit,
+      Highlight.configure({ multicolor: true }),
+      Subscript,
+      Superscript,
+      Image.configure({ allowBase64: true, resize: { enabled: true } }),
+      CharacterCount.configure({ wordCounter: text => text.trim().split(/\s+/).filter(Boolean).length }),
+      Typography,
+      FindAndReplace,
+      Placeholder.configure({ placeholder: 'Write your letter…' }),
       Table.configure({ resizable: true }),
       TableRow, TableHeader, TableCell,
     ],
     content: bodyHtml || '<p></p>',
-    editorProps: { attributes: { class: 'tiptap font-serif' } },
-    onUpdate: ({ editor }) => setBodyHtml(editor.getHTML()),
+    editorProps: {
+      attributes: { class: 'tiptap font-serif' },
+      handleKeyDown: (_view, event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+          event.preventDefault()
+          searchInputRef.current?.focus()
+          return true
+        }
+        return false
+      },
+    },
+    onUpdate: ({ editor }) => setBodyHtml(sanitizeLetterHtml(editor.getHTML())),
+
   })
 
   // Push loaded body HTML into the editor once available (edit mode)
   const [hydrated, setHydrated] = useState(false)
   useEffect(() => {
-    if (editor && bodyHtml && !hydrated) {
+    if (editor && !editor.isDestroyed && bodyHtml && !hydrated) {
       editor.commands.setContent(bodyHtml)
       setHydrated(true)
     }
   }, [editor, bodyHtml, hydrated])
+
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return
+    editor.commands.setSearchTerm(searchTerm)
+    editor.commands.setReplaceTerm(replaceTerm)
+  }, [editor, searchTerm, replaceTerm])
+
+  const onImageSelected = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !editor) return
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 700 * 1024) {
+      setMediaMessage('Choose a PNG, JPEG, or WebP image under 700 KB.')
+      return
+    }
+    const reader = new FileReader()
+    reader.onerror = () => setMediaMessage('Could not read this image file.')
+    reader.onload = () => {
+      const dataUri = typeof reader.result === 'string' ? safeRasterDataUri(reader.result) : null
+      if (!dataUri) { setMediaMessage('This image could not be safely embedded.'); return }
+      editor.chain().focus().setImage({ src: dataUri, alt: file.name }).run()
+      setMediaMessage('Image added to the template.')
+    }
+    reader.readAsDataURL(file)
+  }, [editor])
+
+  const insertLink = useCallback(() => {
+    if (!editor) return
+    const href = window.prompt('Enter a link (https://, mailto:, or tel:)')?.trim()
+    if (!href) return
+    if (!/^(?:https?:\/\/|mailto:|tel:)[^\s<>]*$/i.test(href)) {
+      setMediaMessage('Only http, https, mailto, and tel links are allowed.')
+      return
+    }
+    editor.chain().focus().setLink({ href }).run()
+  }, [editor])
 
   const sampleRow = sampleRows[Math.min(sampleIndex, sampleRows.length - 1)] ?? SAMPLE_ROWS[0]
   const ctx = useMemo(() => ({ language: form.language, companyName: letterhead?.companyName ?? '', signatures }), [form.language, letterhead, signatures])
@@ -121,7 +194,7 @@ export default function TemplateEditor() {
     if (!form.name.trim()) { toast('error', t('editor.name') + ' *'); return }
     setSaving(true)
     try {
-      await saveTemplate({ ...form, id: isNew ? undefined : form.id, bodyHtml: editor?.getHTML() ?? bodyHtml })
+      await saveTemplate({ ...form, id: isNew ? undefined : form.id, bodyHtml: sanitizeLetterHtml(editor?.getHTML() ?? bodyHtml) })
       toast('success', t('editor.saved'))
       navigate('/templates')
     } catch (e) {
@@ -251,27 +324,74 @@ export default function TemplateEditor() {
             <p className="text-[11px] text-slate-500 mt-2">{t('editor.signatureTip')}</p>
           </div>
 
-          {/* Toolbar + editor */}
+          <p className="text-xs text-slate-500">{t('editor.tiptapHint')}</p>
+          {/* Tiptap toolbar: letter-focused tools, extension features and accessible controls. */}
           <div className="card overflow-hidden">
-            <div className="flex flex-wrap items-center gap-0.5 border-b border-slate-200 bg-slate-50 px-2 py-1.5">
-              <button className={toolbarBtn(editor?.isActive('bold') ?? false)} onClick={() => editor?.chain().focus().toggleBold().run()} aria-label="Bold"><Bold size={16} /></button>
-              <button className={toolbarBtn(editor?.isActive('italic') ?? false)} onClick={() => editor?.chain().focus().toggleItalic().run()} aria-label="Italic"><Italic size={16} /></button>
-              <button className={toolbarBtn(editor?.isActive('underline') ?? false)} onClick={() => editor?.chain().focus().toggleUnderline().run()} aria-label="Underline"><UnderlineIcon size={16} /></button>
-              <button className={toolbarBtn(editor?.isActive('strike') ?? false)} onClick={() => editor?.chain().focus().toggleStrike().run()} aria-label="Strike"><Strikethrough size={16} /></button>
-              <span className="mx-1 h-5 w-px bg-slate-300" />
-              <button className={toolbarBtn(editor?.isActive('heading', { level: 1 }) ?? false)} onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()} aria-label="H1"><Heading1 size={16} /></button>
-              <button className={toolbarBtn(editor?.isActive('heading', { level: 2 }) ?? false)} onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()} aria-label="H2"><Heading2 size={16} /></button>
-              <button className={toolbarBtn(editor?.isActive('heading', { level: 3 }) ?? false)} onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()} aria-label="H3"><Heading3 size={16} /></button>
-              <span className="mx-1 h-5 w-px bg-slate-300" />
-              <button className={toolbarBtn(editor?.isActive({ textAlign: 'left' }) ?? false)} onClick={() => editor?.chain().focus().setTextAlign('left').run()} aria-label="Align left"><AlignLeft size={16} /></button>
-              <button className={toolbarBtn(editor?.isActive({ textAlign: 'center' }) ?? false)} onClick={() => editor?.chain().focus().setTextAlign('center').run()} aria-label="Align center"><AlignCenter size={16} /></button>
-              <button className={toolbarBtn(editor?.isActive({ textAlign: 'right' }) ?? false)} onClick={() => editor?.chain().focus().setTextAlign('right').run()} aria-label="Align right"><AlignRight size={16} /></button>
-              <span className="mx-1 h-5 w-px bg-slate-300" />
-              <button className={toolbarBtn(editor?.isActive('bulletList') ?? false)} onClick={() => editor?.chain().focus().toggleBulletList().run()} aria-label="Bullet list"><List size={16} /></button>
-              <button className={toolbarBtn(editor?.isActive('orderedList') ?? false)} onClick={() => editor?.chain().focus().toggleOrderedList().run()} aria-label="Numbered list"><ListOrdered size={16} /></button>
-              <button className={toolbarBtn(false)} onClick={() => editor?.chain().focus().insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run()} aria-label="Insert table"><TableIcon size={16} /></button>
+            <div className="border-b border-slate-200 bg-slate-50 p-2 space-y-2">
+              <div className="flex flex-wrap items-center gap-1">
+                <button type="button" className={toolbarBtn(false)} onClick={() => editor?.chain().focus().undo().run()} aria-label="Undo" title="Undo (Ctrl/Cmd+Z)"><Undo2 size={16} /></button>
+                <button type="button" className={toolbarBtn(false)} onClick={() => editor?.chain().focus().redo().run()} aria-label="Redo" title="Redo (Ctrl/Cmd+Shift+Z)"><Redo2 size={16} /></button>
+                <span className="mx-1 h-5 w-px bg-slate-300" />
+                <button type="button" className={toolbarBtn(editor?.isActive('bold') ?? false)} onClick={() => editor?.chain().focus().toggleBold().run()} aria-label="Bold" title="Bold (Ctrl/Cmd+B)"><Bold size={16} /></button>
+                <button type="button" className={toolbarBtn(editor?.isActive('italic') ?? false)} onClick={() => editor?.chain().focus().toggleItalic().run()} aria-label="Italic" title="Italic (Ctrl/Cmd+I)"><Italic size={16} /></button>
+                <button type="button" className={toolbarBtn(editor?.isActive('underline') ?? false)} onClick={() => editor?.chain().focus().toggleUnderline().run()} aria-label="Underline" title="Underline (Ctrl/Cmd+U)"><UnderlineIcon size={16} /></button>
+                <button type="button" className={toolbarBtn(editor?.isActive('strike') ?? false)} onClick={() => editor?.chain().focus().toggleStrike().run()} aria-label="Strikethrough" title="Strikethrough"><Strikethrough size={16} /></button>
+                <button type="button" className={toolbarBtn(editor?.isActive('highlight') ?? false)} onClick={() => editor?.chain().focus().toggleHighlight().run()} aria-label="Highlight" title="Highlight"><Highlighter size={16} /></button>
+                <button type="button" className={toolbarBtn(editor?.isActive('subscript') ?? false)} onClick={() => editor?.chain().focus().toggleSubscript().run()} aria-label="Subscript" title="Subscript"><SubscriptIcon size={16} /></button>
+                <button type="button" className={toolbarBtn(editor?.isActive('superscript') ?? false)} onClick={() => editor?.chain().focus().toggleSuperscript().run()} aria-label="Superscript" title="Superscript"><SuperscriptIcon size={16} /></button>
+                <span className="mx-1 h-5 w-px bg-slate-300" />
+                <select className="input !w-auto !py-1 text-xs" aria-label="Font family" defaultValue="" onChange={e => { if (e.target.value) editor?.chain().focus().setFontFamily(e.target.value).run(); e.target.value = '' }}>
+                  <option value="">Font</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Times New Roman">Times New Roman</option><option value="Verdana">Verdana</option><option value="Noto Sans Devanagari">Noto Sans Devanagari</option><option value="Tiro Devanagari Marathi">Tiro Devanagari</option>
+                </select>
+                <select className="input !w-auto !py-1 text-xs" aria-label="Font size" defaultValue="" onChange={e => { if (e.target.value) editor?.chain().focus().setFontSize(e.target.value).run(); e.target.value = '' }}>
+                  <option value="">Size</option>{[10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48].map(size => <option key={size} value={`${size}px`}>{size}px</option>)}
+                </select>
+                <select className="input !w-auto !py-1 text-xs" aria-label="Line height" defaultValue="" onChange={e => { if (e.target.value) editor?.chain().focus().setLineHeight(e.target.value).run(); e.target.value = '' }}>
+                  <option value="">Line spacing</option><option value="1">Single</option><option value="1.15">1.15</option><option value="1.5">1.5</option><option value="2">Double</option>
+                </select>
+                <label className="inline-flex items-center gap-1 rounded-md p-1.5 text-xs text-slate-600 hover:bg-slate-200" title="Text color">A <input aria-label="Text color" type="color" className="h-6 w-7 cursor-pointer border-0 bg-transparent p-0" defaultValue="#1f2937" onChange={e => editor?.chain().focus().setColor(e.target.value).run()} /></label>
+                <label className="inline-flex items-center gap-1 rounded-md p-1.5 text-xs text-slate-600 hover:bg-slate-200" title="Text highlight color"><Highlighter size={14} /><input aria-label="Text highlight color" type="color" className="h-6 w-7 cursor-pointer border-0 bg-transparent p-0" defaultValue="#fff59d" onChange={e => editor?.chain().focus().setBackgroundColor(e.target.value).run()} /></label>
+              </div>
+              <div className="flex flex-wrap items-center gap-1">
+                <button type="button" className={toolbarBtn(editor?.isActive('heading', { level: 1 }) ?? false)} onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()} aria-label="Heading 1"><Heading1 size={16} /></button>
+                <button type="button" className={toolbarBtn(editor?.isActive('heading', { level: 2 }) ?? false)} onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()} aria-label="Heading 2"><Heading2 size={16} /></button>
+                <button type="button" className={toolbarBtn(editor?.isActive('heading', { level: 3 }) ?? false)} onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()} aria-label="Heading 3"><Heading3 size={16} /></button>
+                <button type="button" className={toolbarBtn(editor?.isActive('bulletList') ?? false)} onClick={() => editor?.chain().focus().toggleBulletList().run()} aria-label="Bullet list"><List size={16} /></button>
+                <button type="button" className={toolbarBtn(editor?.isActive('orderedList') ?? false)} onClick={() => editor?.chain().focus().toggleOrderedList().run()} aria-label="Numbered list"><ListOrdered size={16} /></button>
+                <button type="button" className={toolbarBtn(editor?.isActive('blockquote') ?? false)} onClick={() => editor?.chain().focus().toggleBlockquote().run()} aria-label="Block quote"><Quote size={16} /></button>
+                <button type="button" className={toolbarBtn(editor?.isActive('codeBlock') ?? false)} onClick={() => editor?.chain().focus().toggleCodeBlock().run()} aria-label="Code block"><Code2 size={16} /></button>
+                <button type="button" className={toolbarBtn(false)} onClick={() => editor?.chain().focus().setHorizontalRule().run()} aria-label="Horizontal rule" title="Horizontal rule"><Minus size={16} /></button>
+                <span className="mx-1 h-5 w-px bg-slate-300" />
+                <button type="button" className={toolbarBtn(editor?.isActive({ textAlign: 'left' }) ?? false)} onClick={() => editor?.chain().focus().setTextAlign('left').run()} aria-label="Align left"><AlignLeft size={16} /></button>
+                <button type="button" className={toolbarBtn(editor?.isActive({ textAlign: 'center' }) ?? false)} onClick={() => editor?.chain().focus().setTextAlign('center').run()} aria-label="Align center"><AlignCenter size={16} /></button>
+                <button type="button" className={toolbarBtn(editor?.isActive({ textAlign: 'right' }) ?? false)} onClick={() => editor?.chain().focus().setTextAlign('right').run()} aria-label="Align right"><AlignRight size={16} /></button>
+                <button type="button" className={toolbarBtn(editor?.isActive({ textAlign: 'justify' }) ?? false)} onClick={() => editor?.chain().focus().setTextAlign('justify').run()} aria-label="Justify"><AlignJustify size={16} /></button>
+                <span className="mx-1 h-5 w-px bg-slate-300" />
+                <button type="button" className={toolbarBtn(editor?.isActive('link') ?? false)} onClick={insertLink} aria-label="Add link" title="Add or edit link"><LinkIcon size={16} /></button>
+                <button type="button" className={toolbarBtn(false)} onClick={() => editor?.chain().focus().unsetLink().run()} aria-label="Remove link"><Unlink size={16} /></button>
+                <button type="button" className={toolbarBtn(false)} onClick={() => imageInputRef.current?.click()} aria-label="Insert image" title="Insert safe raster image"><ImageIcon size={16} /></button>
+                <input ref={imageInputRef} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={onImageSelected} />
+                <span className="mx-1 h-5 w-px bg-slate-300" />
+                <button type="button" className={toolbarBtn(false)} onClick={() => editor?.chain().focus().insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run()} aria-label="Insert table"><TableIcon size={16} /></button>
+                <button type="button" className={toolbarBtn(false)} onClick={() => editor?.chain().focus().addRowAfter().run()} aria-label="Add table row" title="Add row after" disabled={!editor?.isActive('table')}><Rows3 size={16} /></button>
+                <button type="button" className={toolbarBtn(false)} onClick={() => editor?.chain().focus().addColumnAfter().run()} aria-label="Add table column" title="Add column after" disabled={!editor?.isActive('table')}><Columns3 size={16} /></button>
+                <button type="button" className={toolbarBtn(false)} onClick={() => editor?.chain().focus().deleteTable().run()} aria-label="Delete table" title="Delete table" disabled={!editor?.isActive('table')}><X size={16} /></button>
+                <button type="button" className={toolbarBtn(false)} onClick={() => searchInputRef.current?.focus()} aria-label="Search and replace" title="Search and replace"><Search size={16} /></button>
+              </div>
+            </div>
+            <div className="px-3 pt-3">
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white p-2" role="search" aria-label="Find and replace in letter">
+                <Search size={15} className="text-slate-500" />
+                <input ref={searchInputRef} className="input !w-32 !py-1 text-xs" aria-label="Find text" placeholder="Find…" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (e.shiftKey) editor?.commands.goToPreviousResult(); else editor?.commands.goToNextResult() } if (e.key === 'Escape') { setSearchTerm(''); editor?.commands.clearSearch(); e.currentTarget.blur() } }} />
+                <input className="input !w-32 !py-1 text-xs" aria-label="Replace with" placeholder="Replace with…" value={replaceTerm} onChange={e => setReplaceTerm(e.target.value)} />
+                <button type="button" className="btn-secondary !px-2 !py-1 text-xs" onClick={() => editor?.commands.replace()} disabled={!searchTerm}>Replace</button>
+                <button type="button" className="btn-secondary !px-2 !py-1 text-xs" onClick={() => editor?.commands.replaceAll()} disabled={!searchTerm}>Replace all</button>
+                <button type="button" className="btn-icon !p-1" onClick={() => { setSearchTerm(''); setReplaceTerm(''); editor?.commands.clearSearch() }} aria-label="Clear search"><X size={14} /></button>
+              </div>
+              {mediaMessage && <p className="mt-2 text-xs text-slate-600" role="status">{mediaMessage}</p>}
             </div>
             <EditorContent editor={editor} />
+            {editor && <div className="border-t border-slate-200 px-3 py-2 text-right text-[11px] text-slate-500" aria-live="polite">{editor.storage.characterCount.words()} words · {editor.storage.characterCount.characters()} characters</div>}
           </div>
         </div>
 

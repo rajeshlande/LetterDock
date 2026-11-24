@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Settings as SettingsIcon, Building2, Phone, Mail, Globe2, Image as ImageIcon,
@@ -13,6 +13,7 @@ import { canInstall, promptInstall, subscribeInstall } from '@/lib/install'
 import { downloadBackup, exportBackup, parseBackup, restoreBackup } from '@/lib/backup'
 import type { BackupFile, RestoreMode } from '@/lib/backup'
 import { safeRasterDataUri } from '@/lib/letterHtml'
+import { downloadJson, makeLetterheadPackage, MAX_PORTABLE_FILE_BYTES, parseLetterheadPackage } from '@/lib/portable'
 
 export default function SettingsPage() {
   const { t } = useTranslation()
@@ -32,6 +33,8 @@ export default function SettingsPage() {
   const [restoreFile, setRestoreFile] = useState<BackupFile | null>(null)
   const [restoreMode, setRestoreMode] = useState<RestoreMode>('replace')
   const [restoreConfirmed, setRestoreConfirmed] = useState(false)
+  const [letterheadBusy, setLetterheadBusy] = useState(false)
+  const letterheadImportRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     listSignatures().then(setSignatures).catch(e => toast('error', String(e)))
@@ -109,6 +112,48 @@ export default function SettingsPage() {
     }
   }
 
+  const exportLetterhead = () => {
+    const letterhead = {
+      companyName: form.company_name, address: form.company_address, phone: form.company_phone,
+      email: form.company_email, website: form.company_website, logoDataUri: form.logo_data_uri,
+      alignment: form.company_alignment,
+    }
+    downloadJson(makeLetterheadPackage(letterhead, signatures), 'letterdock-letterhead.json')
+    toast('success', t('settings.letterheadExported'))
+  }
+
+  const importLetterhead = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (file.size > MAX_PORTABLE_FILE_BYTES) { toast('error', t('settings.letterheadFileTooLarge')); return }
+    if (!window.confirm(t('settings.letterheadImportConfirm'))) return
+    setLetterheadBusy(true)
+    try {
+      const pack = parseLetterheadPackage(await file.text())
+      const nextForm = {
+        company_name: pack.letterhead.companyName, company_address: pack.letterhead.address,
+        company_phone: pack.letterhead.phone, company_email: pack.letterhead.email,
+        company_website: pack.letterhead.website, logo_data_uri: pack.letterhead.logoDataUri,
+        company_alignment: pack.letterhead.alignment,
+      }
+      await setSettings(nextForm)
+      setForm(nextForm)
+      const known = new Set(signatures.map(sign => `${sign.name}\\0${sign.dataUri}`))
+      const missing = pack.signatures.filter(sign => {
+        const key = `${sign.name}\\0${sign.dataUri}`
+        if (known.has(key)) return false
+        known.add(key)
+        return true
+      })
+      const added: Signature[] = []
+      for (const sign of missing) added.push(await addSignature(sign.name, sign.dataUri))
+      if (added.length) setSignatures(current => [...current, ...added])
+      toast('success', t('settings.letterheadImported', { count: added.length }))
+    } catch (error) { toast('error', `${t('settings.letterheadImportFailed')}: ${String(error)}`) }
+    finally { setLetterheadBusy(false) }
+  }
+
   const createBackup = async () => {
     setBackupBusy(true)
     try { downloadBackup(await exportBackup()); toast('success', t('backup.exported')) }
@@ -161,6 +206,7 @@ export default function SettingsPage() {
       {/* Letterhead */}
       <section className="card p-6">
         <h2 className="font-bold text-brand-900 flex items-center gap-2"><Building2 size={18} className="text-gold-500" /> {t('settings.letterhead')}</h2>
+        <p className="mt-1 text-xs text-slate-500">{t('settings.portableHint')}</p>
         <div className="mt-4 grid sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
             <label className="label" htmlFor="co-name">{t('settings.companyName')}</label>
@@ -217,8 +263,13 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="mt-6 flex justify-end">
-          <button className="btn-primary" onClick={save} disabled={saving}>{saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} {t('common.save')}</button>
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
+          <button type="button" className="btn-ghost" onClick={exportLetterhead} disabled={letterheadBusy}><Download size={15} />{t('settings.exportLetterhead')}</button>
+          <label className={clsx('btn-raised cursor-pointer', letterheadBusy && 'pointer-events-none opacity-60')}>
+            {letterheadBusy ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={15} />}{t('settings.importLetterhead')}
+            <input ref={letterheadImportRef} type="file" accept=".json,application/json" className="sr-only" onChange={importLetterhead} disabled={letterheadBusy} aria-label={t('settings.importLetterhead')} />
+          </label>
+          <button className="btn-primary" onClick={save} disabled={saving || letterheadBusy}>{saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} {t('common.save')}</button>
         </div>
       </section>
 

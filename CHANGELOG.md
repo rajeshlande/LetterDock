@@ -5,6 +5,9 @@ All notable project changes are tracked here. The format follows [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- Expanded the Tiptap template editor with text styling, highlight, sub/superscript, search/replace, word and character counts, safe image insertion, expanded table controls and keyboard shortcuts; existing HTML templates, placeholders, signature insertion, preview and PDF generation are retained.
+- Upload individual templates or the full template library as portable JSON packages, with imported templates saved as new copies and template HTML sanitized.
+- Export/import letterhead details, embedded logo and saved signature images; imports update letterhead details and merge signatures without removing existing ones.
 - Generate and History can export all selected letters as one combined PDF while retaining separate PDFs in ZIP archives; archive filenames are made unique to prevent duplicate names from overwriting entries.
 - Added GNU GPL-3.0-only licensing for project-owned application code, with third-party asset licensing called out separately. Replace the Rajesh Lande placeholder in `COPYRIGHT` before publishing.
 - Attributed Unslop design guidance and a scoped audit in `docs/UNSLOP_AUDIT.md`.

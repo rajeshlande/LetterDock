@@ -46,7 +46,7 @@
   .stat-num { @apply text-[27px] leading-tight font-bold tracking-tight text-[#222338]; }
 }
 
-/* TipTap editor surface */
+/* Tiptap editor surface: retain a paper-like canvas and style common document blocks. */
 .tiptap { @apply font-serif text-[15px] leading-7 text-slate-900 min-h-[380px] px-8 py-6 bg-white rounded-lg border border-slate-200; }
 .tiptap:focus { @apply outline-none ring-2 ring-brand-200; }
 .tiptap p { @apply my-2; }
@@ -55,11 +55,17 @@
 .tiptap h3 { @apply text-lg font-bold my-2; }
 .tiptap ul { @apply list-disc pl-6 my-2; }
 .tiptap ol { @apply list-decimal pl-6 my-2; }
+.tiptap blockquote { @apply border-l-4 border-slate-300 pl-4 my-3 text-slate-600; }
+.tiptap pre { @apply overflow-x-auto rounded bg-slate-100 p-3 font-mono text-sm; }
+.tiptap hr { @apply my-4 border-slate-300; }
 .tiptap u { text-decoration: underline; }
 .tiptap table { @apply w-full border-collapse my-3; }
 .tiptap td, .tiptap th { @apply border border-slate-300 px-3 py-1.5 text-sm; }
+.tiptap th { @apply bg-slate-100 font-semibold; }
 .tiptap img { @apply max-w-full my-2; }
+.tiptap mark { background-color: #fff59d; }
 .tiptap p.is-editor-empty:first-child::before { content: attr(data-placeholder); @apply text-slate-400 float-left h-0 pointer-events-none; }
+@media (max-width: 640px) { .tiptap { @apply min-h-[320px] px-4 py-4 text-sm; } }
 
 /* Placeholder tokens inside preview */
 .ph-missing { background: #fee2e2; color: #b91c1c; border-radius: 4px; padding: 0 2px; }

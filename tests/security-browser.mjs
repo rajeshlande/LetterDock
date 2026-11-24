@@ -33,7 +33,7 @@ try {
   const marker = label => `window.__letterdockAuditHits.push('${label}')`
   const formattingTemplate = backup.data.templates[0]
   const signingTemplate = backup.data.templates[1]
-  formattingTemplate.body_html += `<p style="text-align:right"><strong>Retained bold</strong></p><img src="missing" onerror="${marker('template')}">`
+  formattingTemplate.body_html += `<p style="text-align:right"><strong>Retained bold</strong></p><p><span style="color:rgb(224, 62, 62);background-color:#fbe4e4">Retained color</span></p><p><a href="https://example.com" target="_blank" onclick="${marker('link')}">Safe link</a><a href="javascript:alert(1)"> unsafe link</a></p><img src="missing" onerror="${marker('template')}">`
   signingTemplate.body_html = '<p>{{signature:audit-sig}} {{signature:good-sig}}</p>'
   backup.data.signatures.push(
     { id: 'audit-sig', name: 'Test', data_uri: `bad" onerror="${marker('signature')}"`, created_at: new Date().toISOString() },
@@ -49,7 +49,7 @@ try {
     row.value = value
   }
   backup.sha256 = createHash('sha256').update(JSON.stringify(backup.data)).digest('hex')
-  await page.locator('input[type=file][accept*=json]').setInputFiles({
+  await page.locator('input[aria-label="Choose backup file"]').setInputFiles({
     name: 'dummy-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)),
   })
   await page.getByText('Valid backup ready to restore').waitFor({ timeout: 120000 })
@@ -67,6 +67,11 @@ try {
   await sheet.getByText('Retained bold').waitFor()
   assert.equal(await sheet.locator('strong').filter({ hasText: 'Retained bold' }).count(), 1)
   assert.equal(await sheet.locator('p').filter({ hasText: 'Retained bold' }).evaluate(el => getComputedStyle(el).textAlign), 'right')
+  assert.equal(await sheet.getByText('Retained color').evaluate(el => getComputedStyle(el).color), 'rgb(224, 62, 62)')
+  assert.equal(await sheet.getByText('Retained color').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(251, 228, 228)')
+  assert.equal(await sheet.locator('a[href="https://example.com"]').count(), 1)
+  assert.equal(await sheet.locator('a[href^="javascript:"]').count(), 0)
+  assert.equal(await sheet.locator('a[onclick], a[target]').count(), 0)
   assert.equal(await sheet.locator('img[onerror]').count(), 0)
   assert.equal(await sheet.locator('img[src="missing"]').count(), 0)
   assert.match(await sheet.innerText(), /Safe Co<img src="missing"/)

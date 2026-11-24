@@ -19,7 +19,7 @@ await page.getByRole('button', { name: 'WhatsApp' }).first().click()
 await page.getByRole('button', { name: 'I sent it' }).click()
 await page.getByText('Marked sent by you · unverified').first().waitFor()
 await page.goto(base + 'settings')
-const choose = page.locator('input[type=file][accept*=json]')
+const choose = page.locator('input[aria-label="Choose backup file"]')
 await choose.waitFor({ state: 'attached', timeout: 120000 })
 // First export and verify a full structured snapshot.
 const save = async () => {
@@ -34,7 +34,7 @@ assert.equal(backup.data.batches.length, 1)
 assert.equal(backup.data.records.length, 6)
 assert.ok(backup.data.generated_pdfs.length > 0)
 assert.equal(backup.data.whatsapp_status.length, 1)
-const input = page.locator('input[type=file][accept*=json]')
+const input = page.locator('input[aria-label="Choose backup file"]')
 const file = { name: 'workspace.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) }
 const legacy = { ...backup, format: 'lettera-workspace' }
 const legacyFile = { name: 'legacy-workspace.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(legacy)) }

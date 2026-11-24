@@ -6,7 +6,7 @@ import { escapeHtml } from './format'
 const TAGS = new Set([
   'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike', 'h1', 'h2', 'h3',
   'blockquote', 'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
-  'span', 'div', 'mark', 'pre', 'code', 'hr', 'img',
+  'span', 'div', 'mark', 'pre', 'code', 'hr', 'img', 'a', 'sub', 'sup',
 ])
 const DROP_CONTENT = new Set([
   'script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'form',
@@ -15,9 +15,12 @@ const DROP_CONTENT = new Set([
 ])
 const SAFE_STYLES: Record<string, RegExp> = {
   'text-align': /^(left|right|center|justify)$/i,
-  'font-size': /^\d{1,2}(?:\.\d{1,2})?px$/i,
+  'font-size': /^(?:[8-9]|[1-6]\d|7[0-2])(?:\.\d{1,2})?px$/i,
+  'font-family': /^(?:Arial|Georgia|Times New Roman|Verdana|Tahoma|Courier New|Noto Sans Devanagari|Tiro Devanagari Marathi|Tiro Devanagari Hindi|serif|sans-serif|monospace)$/i,
+  'line-height': /^(?:1|1\.15|1\.2|1\.5|1\.75|2)$/,
   'font-weight': /^(normal|bold|[1-9]00)$/i,
-  color: /^#[0-9a-f]{3,6}$/i,
+  color: /^(?:#[0-9a-f]{3,4}(?:[0-9a-f]{2})?(?:[0-9a-f]{2})?|rgb\(\s*(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\s*\))$/i,
+  'background-color': /^(?:#[0-9a-f]{3,4}(?:[0-9a-f]{2})?(?:[0-9a-f]{2})?|rgb\(\s*(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\s*\))$/i,
   height: /^\d{1,3}px$/i,
   'max-width': /^\d{1,3}px$/i,
   'max-height': /^\d{1,3}px$/i,
@@ -68,6 +71,10 @@ export function sanitizeLetterHtml(html: string): string {
         if (value && /^\d{1,3}$/.test(value)) clean.setAttribute(name, value)
       }
     } else {
+      if (tag === 'a') {
+        const href = (old.getAttribute('href') ?? '').trim()
+        if (/^(?:https?:\/\/|mailto:|tel:)[^\s<>]*$/i.test(href)) clean.setAttribute('href', href)
+      }
       if (tag === 'mark' && old.getAttribute('class') === 'ph-missing') clean.setAttribute('class', 'ph-missing')
       if (tag === 'th' || tag === 'td') {
         for (const name of ['colspan', 'rowspan']) {
