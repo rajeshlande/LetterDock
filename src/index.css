@@ -2,16 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
-@font-face { font-family: 'Noto Serif Devanagari'; font-weight: 400; font-style: normal; font-display: swap; src: url('./assets/fonts/NotoSerifDevanagari-Regular.ttf') format('truetype'); }
-@font-face { font-family: 'Noto Serif Devanagari'; font-weight: 700; font-style: normal; font-display: swap; src: url('./assets/fonts/NotoSerifDevanagari-Bold.ttf') format('truetype'); }
-@font-face { font-family: 'Noto Sans Devanagari'; font-weight: 400; font-style: normal; font-display: swap; src: url('./assets/fonts/NotoSansDevanagari-Regular.ttf') format('truetype'); }
-@font-face { font-family: 'Noto Sans Devanagari'; font-weight: 600; font-style: normal; font-display: swap; src: url('./assets/fonts/NotoSansDevanagari-SemiBold.ttf') format('truetype'); }
-@font-face { font-family: 'Noto Sans Devanagari'; font-weight: 700; font-style: normal; font-display: swap; src: url('./assets/fonts/NotoSansDevanagari-Bold.ttf') format('truetype'); }
+@font-face { font-family: 'Noto Serif Devanagari'; font-weight: 400; font-style: normal; font-display: swap; src: url('./assets/fonts/NotoSerifDevanagari-Regular.ttf?no-inline') format('truetype'); }
+@font-face { font-family: 'Noto Serif Devanagari'; font-weight: 700; font-style: normal; font-display: swap; src: url('./assets/fonts/NotoSerifDevanagari-Bold.ttf?no-inline') format('truetype'); }
+@font-face { font-family: 'Noto Sans Devanagari'; font-weight: 400; font-style: normal; font-display: swap; src: url('./assets/fonts/NotoSansDevanagari-Regular.ttf?no-inline') format('truetype'); }
+@font-face { font-family: 'Noto Sans Devanagari'; font-weight: 600; font-style: normal; font-display: swap; src: url('./assets/fonts/NotoSansDevanagari-SemiBold.ttf?no-inline') format('truetype'); }
+@font-face { font-family: 'Noto Sans Devanagari'; font-weight: 700; font-style: normal; font-display: swap; src: url('./assets/fonts/NotoSansDevanagari-Bold.ttf?no-inline') format('truetype'); }
 
-@font-face { font-family: 'Tiro Devanagari Hindi'; font-weight: 400; font-style: normal; font-display: swap; src: url('./assets/fonts/TiroDevanagariHindi-Regular.ttf') format('truetype'); }
-@font-face { font-family: 'Tiro Devanagari Hindi'; font-weight: 400; font-style: italic; font-display: swap; src: url('./assets/fonts/TiroDevanagariHindi-Italic.ttf') format('truetype'); }
-@font-face { font-family: 'Tiro Devanagari Marathi'; font-weight: 400; font-style: normal; font-display: swap; src: url('./assets/fonts/TiroDevanagariMarathi-Regular.ttf') format('truetype'); }
-@font-face { font-family: 'Tiro Devanagari Marathi'; font-weight: 400; font-style: italic; font-display: swap; src: url('./assets/fonts/TiroDevanagariMarathi-Italic.ttf') format('truetype'); }
+@font-face { font-family: 'Tiro Devanagari Hindi'; font-weight: 400; font-style: normal; font-display: swap; src: url('./assets/fonts/TiroDevanagariHindi-Regular.ttf?no-inline') format('truetype'); }
+@font-face { font-family: 'Tiro Devanagari Hindi'; font-weight: 400; font-style: italic; font-display: swap; src: url('./assets/fonts/TiroDevanagariHindi-Italic.ttf?no-inline') format('truetype'); }
+@font-face { font-family: 'Tiro Devanagari Marathi'; font-weight: 400; font-style: normal; font-display: swap; src: url('./assets/fonts/TiroDevanagariMarathi-Regular.ttf?no-inline') format('truetype'); }
+@font-face { font-family: 'Tiro Devanagari Marathi'; font-weight: 400; font-style: italic; font-display: swap; src: url('./assets/fonts/TiroDevanagariMarathi-Italic.ttf?no-inline') format('truetype'); }
 
 @layer base {
   html { @apply antialiased; }

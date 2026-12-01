@@ -9,7 +9,12 @@ All notable project changes are tracked here. The format follows [Keep a Changel
 - Upload individual templates or the full template library as portable JSON packages, with imported templates saved as new copies and template HTML sanitized.
 - Export/import letterhead details, embedded logo and saved signature images; imports update letterhead details and merge signatures without removing existing ones.
 - Generate and History can export all selected letters as one combined PDF while retaining separate PDFs in ZIP archives; archive filenames are made unique to prevent duplicate names from overwriting entries.
-- Added GNU GPL-3.0-only licensing for project-owned application code, with third-party asset licensing called out separately. Replace the Rajesh Lande placeholder in `COPYRIGHT` before publishing.
+- Added GNU GPL-3.0-only licensing for project-owned application code, with Zentrix Consulting identified in `COPYRIGHT`; third-party asset licensing is called out separately.
+- Added an on-demand paginated PDF preview in the template editor so page breaks can be inspected using the same PDF generator used for downloads.
+- Added a production-build browser smoke runner and made the browser workflows a required GitHub Actions check before Pages deployment.
+- Shared Devanagari font files between browser previews and PDF generation instead of embedding duplicate font payloads; retained install-time offline caching and added an offline Hindi/Tiro PDF smoke test.
+- Split route pages into on-demand JavaScript chunks while keeping all routes precached for immediate offline availability; reduced the production entry chunk from 4.67 MB to about 338 KB.
+- Capped spreadsheet imports at 1,000 data rows and 100 columns during selected-sheet parsing; ZIP uploads are preflighted against 64 MiB expanded size and 2,000 entries before XLSX parsing.
 - Attributed Unslop design guidance and a scoped audit in `docs/UNSLOP_AUDIT.md`.
 
 ### Fixed

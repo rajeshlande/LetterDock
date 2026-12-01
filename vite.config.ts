@@ -28,9 +28,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // PGlite WASM/data, PDF libraries and embedded fonts are large, but are
+        // PGlite WASM/data, PDF libraries and font files are large, but are
         // essential for the browser-only app to actually work offline.
-        globPatterns: ['**/*.{js,css,html,wasm,data,svg,png,webmanifest,ico}'],
+        globPatterns: ['**/*.{js,css,html,wasm,data,ttf,svg,png,webmanifest,ico}'],
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,

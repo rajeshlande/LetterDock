@@ -10,6 +10,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:db": "node tests/whatsapp-db.mjs",
+    "test:browser": "node tests/browser-smoke.mjs",
     "verify": "npm run lint && npm run test:db && npm run build"
   },
   "dependencies": {

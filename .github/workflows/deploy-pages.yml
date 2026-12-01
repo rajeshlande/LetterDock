@@ -23,6 +23,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - run: npm run lint
       - run: npm run test:db
       # Project sites live at /<repository>/; root sites use /.
@@ -38,6 +39,7 @@ jobs:
             echo "VITE_BASE_PATH=/$REPO_NAME/" >> "$GITHUB_ENV"
           fi
       - run: npm run build
+      - run: npm run test:browser
       - uses: actions/configure-pages@v5
         if: github.event_name != 'pull_request'
       - uses: actions/upload-pages-artifact@v3

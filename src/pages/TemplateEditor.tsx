@@ -22,7 +22,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Heading1, Heading2, Heading3,
   Table as TableIcon, CalendarDays, Building2, AlertTriangle, CheckCircle2, Loader2, PenLine,
   Undo2, Redo2, Highlighter, Subscript as SubscriptIcon, Superscript as SuperscriptIcon,
-  Link as LinkIcon, Unlink, Image as ImageIcon, Search, Quote, Code2, Minus, X, Rows3, Columns3,
+  Link as LinkIcon, Unlink, Image as ImageIcon, Search, Quote, Code2, Minus, X, Rows3, Columns3, FileText,
 } from 'lucide-react'
 import { getTemplate, saveTemplate, getLetterhead, listBatches, listRecords, listSignatures } from '@/db'
 import type { Letterhead, LetterLanguage, Template, Signature } from '@/types'
@@ -34,6 +34,8 @@ import clsx from '@/components/clsx'
 import { previewFont } from '@/lib/letterFont'
 import { columnValue, mergeWhatsAppMessage } from '@/lib/whatsapp'
 import { safeRasterDataUri, sanitizeLetterHtml } from '@/lib/letterHtml'
+import { generateLetterPdf } from '@/lib/pdf'
+import { base64ToUint8 } from '@/lib/format'
 
 const blankTemplate = (): Template => ({
   id: '', name: '', language: 'en', fontFamily: 'noto', isDefault: false, pageSize: 'A4',
@@ -64,8 +66,12 @@ export default function TemplateEditor() {
   const [searchTerm, setSearchTerm] = useState('')
   const [replaceTerm, setReplaceTerm] = useState('')
   const [mediaMessage, setMediaMessage] = useState('')
+  const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null)
+  const [pdfPreviewBusy, setPdfPreviewBusy] = useState(false)
   const imageInputRef = useRef<HTMLInputElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => () => { if (pdfPreviewUrl) URL.revokeObjectURL(pdfPreviewUrl) }, [pdfPreviewUrl])
 
   // Load template (or leave blank for "new")
   useEffect(() => {
@@ -125,7 +131,7 @@ export default function TemplateEditor() {
         return false
       },
     },
-    onUpdate: ({ editor }) => setBodyHtml(sanitizeLetterHtml(editor.getHTML())),
+    onUpdate: ({ editor }) => { setBodyHtml(sanitizeLetterHtml(editor.getHTML())); setPdfPreviewUrl(null) },
 
   })
 
@@ -188,7 +194,25 @@ export default function TemplateEditor() {
     editor?.chain().focus().insertContent(`{{${token}}}`).run()
   }, [editor])
 
-  const set = <K extends keyof Template>(key: K, value: Template[K]) => setForm(f => ({ ...f, [key]: value }))
+  const set = <K extends keyof Template>(key: K, value: Template[K]) => {
+    setPdfPreviewUrl(null)
+    setForm(f => ({ ...f, [key]: value }))
+  }
+
+  const renderPdfPreview = async () => {
+    if (!letterhead || pdfPreviewBusy) return
+    setPdfPreviewBusy(true)
+    try {
+      const output = await generateLetterPdf({ template: { ...form, bodyHtml: editor?.getHTML() ?? bodyHtml }, row: sampleRow, letterhead })
+      const bytes = base64ToUint8(output.base64)
+      const url = URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' }))
+      setPdfPreviewUrl(url)
+    } catch (error) {
+      toast('error', error instanceof Error ? error.message : String(error))
+    } finally {
+      setPdfPreviewBusy(false)
+    }
+  }
 
   const save = async () => {
     if (!form.name.trim()) { toast('error', t('editor.name') + ' *'); return }
@@ -397,16 +421,22 @@ export default function TemplateEditor() {
 
         {/* ===== Right: live preview ===== */}
         <div className={clsx('space-y-3 min-w-0', mobilePane !== 'preview' && 'hidden xl:block')}>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs font-bold uppercase tracking-widest text-slate-500">{t('common.preview')}</div>
-            <label className="flex items-center gap-2 text-xs text-slate-600">
-              {t('editor.sampleRow')}
-              <select className="input !w-auto !py-1 text-xs" value={sampleIndex} onChange={e => setSampleIndex(Number(e.target.value))}>
-                {sampleRows.slice(0, 10).map((r, i) => (
-                  <option key={i} value={i}>{i === 0 ? t('editor.firstRow') : `#${i + 1}`} — {Object.values(r)[0] || `Row ${i + 1}`}</option>
-                ))}
-              </select>
-            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className="btn-secondary !px-2 !py-1 text-xs" onClick={renderPdfPreview} disabled={!letterhead || pdfPreviewBusy}>
+                {pdfPreviewBusy ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
+                {pdfPreviewBusy ? t('editor.renderingPdfPreview') : t('editor.renderPdfPreview')}
+              </button>
+              <label className="flex items-center gap-2 text-xs text-slate-600">
+                {t('editor.sampleRow')}
+                <select className="input !w-auto !py-1 text-xs" value={sampleIndex} onChange={e => { setPdfPreviewUrl(null); setSampleIndex(Number(e.target.value)) }}>
+                  {sampleRows.slice(0, 10).map((r, i) => (
+                    <option key={i} value={i}>{i === 0 ? t('editor.firstRow') : `#${i + 1}`} — {Object.values(r)[0] || `Row ${i + 1}`}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
           </div>
           <p className="xl:hidden text-[11px] text-slate-500">{t('editor.previewSwipe')}</p>
           <div className="overflow-auto rounded-xl bg-slate-300/60 p-3 sm:p-5 max-h-[80vh]">
@@ -423,6 +453,16 @@ export default function TemplateEditor() {
               {form.pageNumbers && <div className="mt-6 text-center text-[9px] text-slate-400">— 1 / 1 —</div>}
             </div>
           </div>
+          {pdfPreviewUrl && <section className="card overflow-hidden" aria-labelledby="pdf-page-preview-title">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+              <div>
+                <h3 id="pdf-page-preview-title" className="text-sm font-semibold text-slate-800">{t('editor.pdfPagesTitle')}</h3>
+                <p className="text-xs text-slate-500">{t('editor.pdfPagesHint')}</p>
+              </div>
+              <a className="btn-ghost text-xs" href={pdfPreviewUrl} target="_blank" rel="noreferrer">{t('editor.openPdfPreview')}</a>
+            </div>
+            <iframe title={t('editor.pdfPagesTitle')} src={pdfPreviewUrl} className="h-[70vh] min-h-[480px] w-full bg-slate-100" />
+          </section>}
           <div className="card p-4 space-y-2">
             <div className="text-xs font-bold uppercase tracking-widest text-slate-500">{t('whatsapp.preview')}</div>
             <div className="text-xs text-slate-500">{t('whatsapp.phone')}: {columnValue(sampleRow, form.whatsappPhoneColumn) || '—'}</div>

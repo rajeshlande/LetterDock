@@ -20,7 +20,7 @@ export function ensureFonts(): Promise<void> {
   if (!fontsReady) {
     fontsReady = (async () => {
       const { getDevanagariVfs } = await import('./fontData')
-      pm.addVirtualFileSystem({ ...robotoVfs, ...getDevanagariVfs() })
+      pm.addVirtualFileSystem({ ...robotoVfs, ...await getDevanagariVfs() })
       pm.addFonts({
         'Noto Serif Devanagari': { normal: 'NotoSerifDevanagari-Regular.ttf', bold: 'NotoSerifDevanagari-Bold.ttf', italics: 'NotoSerifDevanagari-Regular.ttf', bolditalics: 'NotoSerifDevanagari-Bold.ttf' },
         'Noto Sans Devanagari': { normal: 'NotoSansDevanagari-Regular.ttf', bold: 'NotoSansDevanagari-Bold.ttf', italics: 'NotoSansDevanagari-Regular.ttf', bolditalics: 'NotoSansDevanagari-Bold.ttf' },
@@ -40,7 +40,7 @@ let tiroReady: Promise<void> | null = null
 function ensureTiroFonts(): Promise<void> {
   if (!tiroReady) tiroReady = (async () => {
     const { getTiroVfs } = await import('./tiroFontData')
-    pm.addVirtualFileSystem(getTiroVfs())
+    pm.addVirtualFileSystem(await getTiroVfs())
     pm.addFonts({
       'Tiro Devanagari Marathi': { normal: 'TiroDevanagariMarathi-Regular.ttf', bold: 'NotoSerifDevanagari-Bold.ttf', italics: 'TiroDevanagariMarathi-Italic.ttf', bolditalics: 'NotoSerifDevanagari-Bold.ttf' },
       'Tiro Devanagari Hindi': { normal: 'TiroDevanagariHindi-Regular.ttf', bold: 'NotoSerifDevanagari-Bold.ttf', italics: 'TiroDevanagariHindi-Italic.ttf', bolditalics: 'NotoSerifDevanagari-Bold.ttf' },

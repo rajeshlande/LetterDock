@@ -5,6 +5,8 @@ import { join } from 'node:path'
 import { chromium } from 'playwright'
 
 const origin = process.env.TEST_ORIGIN ?? 'http://127.0.0.1:4175'
+const appPath = process.env.APP_PATH ?? '/LetterDock/'
+const appBase = `${origin}${appPath}#`
 const temp = await mkdtemp(join(tmpdir(), 'letterdock-portable-'))
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true, serviceWorkers: 'block' })
@@ -14,7 +16,7 @@ const errors = []
 page.on('pageerror', error => errors.push(error.message))
 
 try {
-  await page.goto(`${origin}/#/templates`, { waitUntil: 'domcontentloaded' })
+  await page.goto(`${appBase}/templates`, { waitUntil: 'domcontentloaded' })
   const templateName = 'Appointment Letter (English)'
   const exportButton = page.getByRole('button', { name: `Export template ${templateName}` })
   await exportButton.waitFor({ timeout: 120000 })
@@ -40,7 +42,7 @@ try {
   assert.match(sanitizedHtml, /Portable text/)
   assert.doesNotMatch(sanitizedHtml, /<script|invalid\.example/)
 
-  await page.goto(`${origin}/#/templates`, { waitUntil: 'domcontentloaded' })
+  await page.goto(`${appBase}/templates`, { waitUntil: 'domcontentloaded' })
   const libraryDownload = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export template library' }).click()
   const libraryFile = join(temp, 'library.json')
@@ -53,7 +55,7 @@ try {
   await page.getByText(`Imported ${library.templates.length} template(s) as new copies.`).waitFor({ timeout: 120000 })
   assert.equal(await page.getByRole('heading').count(), headingsBeforeLibraryImport + library.templates.length)
 
-  await page.goto(`${origin}/#/settings`, { waitUntil: 'domcontentloaded' })
+  await page.goto(`${appBase}/settings`, { waitUntil: 'domcontentloaded' })
   await page.locator('#co-name').fill('Portable Test Company')
   const tinyPng = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j0ioAAAAASUVORK5CYII='
   const image = { name: 'portable-test.png', mimeType: 'image/png', buffer: Buffer.from(tinyPng, 'base64') }
