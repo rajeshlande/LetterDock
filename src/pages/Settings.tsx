@@ -166,7 +166,6 @@ export default function SettingsPage() {
     e.target.value = ''
     setRestoreFile(null); setRestoreConfirmed(false)
     if (!file) return
-    if (file.size > 250 * 1024 * 1024) { toast('error', t('backup.tooLarge')); return }
     setBackupBusy(true)
     try { setRestoreFile(await parseBackup(await file.text())) }
     catch (err) { toast('error', `${t('backup.invalid')}: ${String(err)}`) }
