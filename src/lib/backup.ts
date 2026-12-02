@@ -144,7 +144,6 @@ export async function parseBackup(text: string): Promise<BackupFile> {
   if (backup.data.records.some(r => !batchIds.has(r.batch_id)) ||
     backup.data.generated_pdfs.some(r => !recordIds.has(r.record_id)) ||
     backup.data.whatsapp_status.some(r => !recordIds.has(r.record_id))) throw new Error('Backup has missing batch/record references')
-  if (backup.data.records.some(r => { try { return !JSON.parse(String(r.data)) || typeof JSON.parse(String(r.data)) !== 'object' } catch { return true } })) throw new Error('Backup contains invalid row data')
   for (const table of names) {
     const ids = backup.data[table].map(r => r[columns[table][0]])
     if (new Set(ids).size !== ids.length) throw new Error(`Duplicate ${table} IDs`)
