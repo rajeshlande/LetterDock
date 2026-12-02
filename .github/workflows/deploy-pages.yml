@@ -24,7 +24,9 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci
+      # Dependency install hooks are unnecessary for this app's locked binary packages;
+      # keep third-party lifecycle scripts from executing during dependency setup.
+      - run: npm ci --ignore-scripts
       - name: Audit installed dependencies
         run: npm audit --audit-level=low
       - run: npx playwright install --with-deps chromium
