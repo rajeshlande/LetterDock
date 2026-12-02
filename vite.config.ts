@@ -93,6 +93,6 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },
-  server: { host: process.env.DEV_SERVER_HOST || 'localhost', port: 5173, allowedHosts },
-  preview: { host: process.env.PREVIEW_SERVER_HOST || 'localhost', port: 4173, allowedHosts },
+  server: { host: process.env.DEV_SERVER_HOST || 'localhost', port: 5173, allowedHosts, cors: false },
+  preview: { host: process.env.PREVIEW_SERVER_HOST || 'localhost', port: 4173, allowedHosts, cors: false },
 })

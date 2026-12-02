@@ -32,17 +32,22 @@ function waitForServer(child, expectedUrl, timeoutMs = 20_000) {
   })
 }
 
-function checkHost(port, hostname) {
+function checkHost(port, hostname, origin) {
   return new Promise((resolveRequest, reject) => {
+    const headers = { host: `${hostname}:${port}` }
+    if (origin) headers.origin = origin
     const req = httpRequest({
       host: '127.0.0.1',
       port,
       method: 'GET',
       path: '/',
-      headers: { host: `${hostname}:${port}` },
+      headers,
     }, response => {
       response.resume()
-      response.once('end', () => resolveRequest(response.statusCode))
+      response.once('end', () => resolveRequest({
+        statusCode: response.statusCode,
+        allowOrigin: response.headers['access-control-allow-origin'],
+      }))
     })
     req.once('error', reject)
     req.end()
@@ -81,8 +86,11 @@ async function testServer(mode, port) {
       ['10.1.2.3', 403],
       ['[::1]', 403],
     ]) {
-      assert.equal(await checkHost(port, hostname), expected, `${mode} Host: ${hostname}`)
+      assert.equal((await checkHost(port, hostname)).statusCode, expected, `${mode} Host: ${hostname}`)
     }
+    const crossOrigin = await checkHost(port, 'localhost', 'https://attacker.invalid')
+    assert.equal(crossOrigin.statusCode, 200, `${mode} localhost request remains available`)
+    assert.equal(crossOrigin.allowOrigin, undefined, `${mode} must not grant cross-origin access`)
   } finally {
     await stop(child)
   }
