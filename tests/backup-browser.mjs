@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 
@@ -75,6 +76,19 @@ const bad = structuredClone(backup)
 bad.data.batches[0].filename = 'tampered'
 await input.setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bad)) })
 assert.equal(await page.getByText('Valid backup ready to restore').count(), 0)
+const rejectInvalidSemantics = async (name, mutate) => {
+  const candidate = structuredClone(backup)
+  mutate(candidate.data)
+  candidate.sha256 = createHash('sha256').update(JSON.stringify(candidate.data)).digest('hex')
+  await input.setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(candidate)) })
+  await page.getByText(/Could not read backup/).last().waitFor()
+  assert.equal(await page.getByText('Valid backup ready to restore').count(), 0)
+}
+await rejectInvalidSemantics('unsupported-language.json', data => { data.templates[0].language = 'xx' })
+await rejectInvalidSemantics('unsupported-status.json', data => { data.records[0].status = 'corrupt' })
+await rejectInvalidSemantics('invalid-signature.json', data => {
+  data.signatures.push({ id: 'bad-signature', name: 'Broken', data_uri: 'not-an-image', created_at: new Date().toISOString() })
+})
 assert.deepEqual(errors, [])
-console.log('Backup export, checksum rejection, merge, replace, reload: PASS')
+console.log('Backup export, integrity/schema checks, merge, replace, reload: PASS')
 await browser.close()

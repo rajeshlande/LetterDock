@@ -34,9 +34,9 @@ try {
   const formattingTemplate = backup.data.templates[0]
   const signingTemplate = backup.data.templates[1]
   formattingTemplate.body_html += `<p style="text-align:right"><strong>Retained bold</strong></p><p><span style="color:rgb(224, 62, 62);background-color:#fbe4e4">Retained color</span></p><p><a href="https://example.com" target="_blank" onclick="${marker('link')}">Safe link</a><a href="javascript:alert(1)"> unsafe link</a></p><img src="missing" onerror="${marker('template')}">`
-  signingTemplate.body_html = '<p>{{signature:audit-sig}} {{signature:good-sig}}</p>'
+  signingTemplate.body_html = '<p>{{signature:audit-sig}} {{signature:good-sig}} {{signature:missing-sig}}</p>'
   backup.data.signatures.push(
-    { id: 'audit-sig', name: 'Test', data_uri: `bad" onerror="${marker('signature')}"`, created_at: new Date().toISOString() },
+    { id: 'audit-sig', name: `Test" onerror="${marker('signature')}`, data_uri: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pKcAAAAASUVORK5CYII=', created_at: new Date().toISOString() },
     { id: 'good-sig', name: 'Valid signature', data_uri: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pKcAAAAASUVORK5CYII=', created_at: new Date().toISOString() },
   )
   for (const [key, value] of [
@@ -83,13 +83,14 @@ try {
   assert.deepEqual(await page.evaluate(() => window.__letterdockAuditHits), [])
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
 
-  // A malicious signature URI must not become an HTML attribute; the missing
-  // signature marker is still visible to the operator.
+  // A malicious signature name must remain escaped, and a missing signature
+  // marker stays visible to the operator.
   await page.getByRole('button').filter({ hasText: signingTemplate.name }).first().click()
   await page.getByRole('button', { name: 'Preview letter' }).first().click()
   const signed = page.getByRole('dialog').locator('.letter-sheet')
-  assert.equal(await signed.locator('img').count(), 1)
-  assert.match(await signed.locator('img').getAttribute('src'), /^data:image\/png;base64,/)
+  assert.equal(await signed.locator('img').count(), 2)
+  assert.equal(await signed.locator('img[onerror]').count(), 0)
+  assert.match(await signed.locator('img').first().getAttribute('alt'), /Test.*onerror/)
   assert.ok(await signed.locator('mark.ph-missing').count() > 0)
   assert.deepEqual(await page.evaluate(() => window.__letterdockAuditHits), [])
   assert.deepEqual(errors, [])

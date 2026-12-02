@@ -15,6 +15,56 @@ export type BackupData = { [K in BackupTable]: Record<string, string | number | 
 export interface BackupFile { format: 'letterdock-workspace'; version: 1; exportedAt: string; data: BackupData; sha256: string }
 const names = Object.keys(columns) as BackupTable[]
 const encoder = new TextEncoder()
+
+// Validate enum and value constraints represented only in TypeScript/UI, not SQL DDL.
+function validateBackupSemantics(data: BackupData): void {
+  if (data.settings.some(row => typeof row.key !== 'string' || typeof row.value !== 'string')) {
+    throw new Error('Backup contains invalid settings')
+  }
+  if (data.templates.some(row =>
+    typeof row.id !== 'string' || typeof row.name !== 'string' ||
+    !['en', 'mr', 'hi'].includes(String(row.language)) ||
+    !['noto', 'tiro'].includes(String(row.font_family)) ||
+    !['A4', 'LETTER'].includes(String(row.page_size)) ||
+    (row.is_default !== 0 && row.is_default !== 1) ||
+    (row.show_letterhead !== 0 && row.show_letterhead !== 1) ||
+    (row.page_numbers !== 0 && row.page_numbers !== 1) ||
+    [row.margin_top, row.margin_right, row.margin_bottom, row.margin_left].some(value =>
+      typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100) ||
+    typeof row.body_html !== 'string' || typeof row.filename_pattern !== 'string' ||
+    typeof row.whatsapp_phone_column !== 'string' || typeof row.whatsapp_message !== 'string' ||
+    typeof row.created_at !== 'string' || typeof row.updated_at !== 'string')) {
+    throw new Error('Backup contains invalid template settings')
+  }
+  if (data.batches.some(row =>
+    typeof row.id !== 'string' || typeof row.filename !== 'string' || typeof row.sheet_name !== 'string' ||
+    typeof row.row_count !== 'number' || !Number.isSafeInteger(row.row_count) || row.row_count < 0 ||
+    typeof row.uploaded_at !== 'string')) {
+    throw new Error('Backup contains invalid batch data')
+  }
+  if (data.records.some(row =>
+    typeof row.id !== 'string' || typeof row.batch_id !== 'string' ||
+    typeof row.row_number !== 'number' || !Number.isSafeInteger(row.row_number) || row.row_number < 1 ||
+    typeof row.data !== 'string' || !['pending', 'generated', 'failed'].includes(String(row.status)) ||
+    (row.filename !== null && typeof row.filename !== 'string') ||
+    (row.error !== null && typeof row.error !== 'string') ||
+    (row.generated_at !== null && typeof row.generated_at !== 'string') ||
+    (row.template_id !== null && typeof row.template_id !== 'string') ||
+    (row.template_name !== null && typeof row.template_name !== 'string'))) {
+    throw new Error('Backup contains invalid record data')
+  }
+  if (data.signatures.some(row =>
+    typeof row.id !== 'string' || typeof row.name !== 'string' ||
+    typeof row.data_uri !== 'string' || row.data_uri.length > 1024 * 1024 ||
+    !/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(row.data_uri))) {
+    throw new Error('Backup contains invalid signature data')
+  }
+  if (data.generated_pdfs.some(row =>
+    typeof row.record_id !== 'string' || typeof row.filename !== 'string' ||
+    typeof row.pdf_base64 !== 'string' || typeof row.generated_at !== 'string')) {
+    throw new Error('Backup contains invalid PDF data')
+  }
+}
 async function hash(data: BackupData) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(JSON.stringify(data))))
   return [...digest].map(n => n.toString(16).padStart(2, '0')).join('')
@@ -48,6 +98,7 @@ export async function parseBackup(text: string): Promise<BackupFile> {
     }
   }
   if (typeof backup.sha256 !== 'string' || await hash(backup.data) !== backup.sha256) throw new Error('Backup integrity check failed')
+  validateBackupSemantics(backup.data)
   // Catch broken references before any modification. Templates can be deleted independently of saved PDFs.
   const batchIds = new Set(backup.data.batches.map(r => r.id))
   const recordIds = new Set(backup.data.records.map(r => r.id))
