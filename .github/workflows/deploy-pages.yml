@@ -35,6 +35,7 @@ jobs:
       - name: Audit installed dependencies
         run: npm audit --audit-level=low
       - run: npx playwright install --with-deps chromium
+      - run: npm run test:backup-snapshot
       - run: npm run lint
       - run: npm run test:db
       # Project sites live at /<repository>/; root sites use /.
