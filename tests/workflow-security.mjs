@@ -7,6 +7,7 @@ assert.notEqual(deployAt, -1, 'Expected a deploy job')
 const buildJob = workflow.slice(workflow.indexOf('\n  build:\n'), deployAt)
 const deployJob = workflow.slice(deployAt)
 
+assert.match(workflow, /^permissions: \{\}$/m, 'Workflow token permissions should default to none')
 assert.match(workflow, /^on:\n  push:\n    branches: \[main\]/m, 'Push deployment must be limited to main')
 assert.match(workflow, /^  pull_request:\n    branches: \[main\]/m, 'PR verification must target main')
 assert.match(buildJob, /^    permissions:\n      contents: read\s*$/m, 'Build job should have read-only contents permission')

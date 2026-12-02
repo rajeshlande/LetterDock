@@ -11,6 +11,9 @@ concurrency:
   group: github-pages-${{ github.ref }}
   cancel-in-progress: true
 
+# Default-deny token scopes; each job must opt into only what it needs.
+permissions: {}
+
 jobs:
   build:
     runs-on: ubuntu-latest
