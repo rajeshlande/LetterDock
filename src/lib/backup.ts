@@ -82,7 +82,8 @@ function validateBackupSemantics(data: BackupData): void {
   }
   if (data.signatures.some(row =>
     typeof row.id !== 'string' || typeof row.name !== 'string' ||
-    typeof row.data_uri !== 'string' || !isSignatureDataUri(row.data_uri))) {
+    typeof row.data_uri !== 'string' || !isSignatureDataUri(row.data_uri) ||
+    typeof row.created_at !== 'string')) {
     throw new Error('Backup contains invalid signature data')
   }
   if (data.generated_pdfs.some(row =>
