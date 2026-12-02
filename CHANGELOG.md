@@ -11,6 +11,7 @@ All notable project changes are tracked here. The format follows [Keep a Changel
 - Generate and History can export all selected letters as one combined PDF while retaining separate PDFs in ZIP archives; archive filenames are made unique to prevent duplicate names from overwriting entries.
 - Added GNU GPL-3.0-only licensing for project-owned application code, with Zentrix Consulting identified in `COPYRIGHT`; third-party asset licensing is called out separately.
 - Added an on-demand paginated PDF preview in the template editor so page breaks can be inspected using the same PDF generator used for downloads.
+- Added DOCX workflows: export a configured editor template to Word, or fill a macro-free `.docx` mail-merge template locally for each batch row and download the output ZIP. Tests cover split-run placeholders and generated DOCX structure.
 - Added a production-build browser smoke runner and made the browser workflows a required GitHub Actions check before Pages deployment.
 - Shared Devanagari font files between browser previews and PDF generation instead of embedding duplicate font payloads; retained install-time offline caching and added an offline Hindi/Tiro PDF smoke test.
 - Split route pages into on-demand JavaScript chunks while keeping all routes precached for immediate offline availability; reduced the production entry chunk from 4.67 MB to about 338 KB.

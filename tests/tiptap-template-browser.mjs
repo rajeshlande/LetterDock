@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
+import PizZip from 'pizzip'
+import { createCanvas } from '@napi-rs/canvas'
 
 const origin = process.env.TEST_ORIGIN ?? 'http://127.0.0.1:4176'
 assert.match(origin, /^http:\/\/(127\.0\.0\.1|localhost):\d+$/)
@@ -68,9 +71,11 @@ try {
   // Only small embedded raster images are accepted by the editor upload path.
   await editor.click()
   await page.keyboard.press('Control+End')
+  const pixelCanvas = createCanvas(2, 2)
+  pixelCanvas.getContext('2d').fillStyle = '#2563eb'
+  pixelCanvas.getContext('2d').fillRect(0, 0, 2, 2)
   await page.locator('input[type="file"][accept="image/png,image/jpeg,image/webp"]').setInputFiles({
-    name: 'pixel.png', mimeType: 'image/png',
-    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pKcAAAAASUVORK5CYII=', 'base64'),
+    name: 'pixel.png', mimeType: 'image/png', buffer: pixelCanvas.toBuffer('image/png'),
   })
   await editor.locator('img[src^="data:image/png;base64,"]').waitFor()
   await editor.click()
@@ -107,6 +112,15 @@ try {
   assert.equal(pdfInfo.type, 'application/pdf')
   assert.ok(pdfInfo.size > 1000)
   assert.equal(pdfInfo.signature, '%PDF')
+  const wordDownload = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export Word template' }).click()
+  const wordFile = await wordDownload
+  const wordZip = new PizZip(new Uint8Array(await readFile(await wordFile.path())))
+  const wordXml = wordZip.file('word/document.xml')?.asText() ?? ''
+  assert.match(wordXml, /Greetings/)
+  assert.match(wordXml, /Name/)
+  assert.match(wordXml, /<w:tbl>/)
+  assert.ok(Object.keys(wordZip.files).some(name => name.startsWith('word/media/')), 'embedded template image is exported')
   const styledSpan = sheet.locator('span[style*="color"]').filter({ hasText: 'Greetings' }).first()
   assert.equal(await styledSpan.evaluate(el => getComputedStyle(el).color), 'rgb(192, 32, 32)')
   assert.equal(await styledSpan.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(241, 228, 255)')

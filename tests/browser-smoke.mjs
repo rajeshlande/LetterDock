@@ -14,6 +14,7 @@ const origin = `http://127.0.0.1:${port}`
 const testFiles = [
   'tests/backup-browser.mjs',
   'tests/combined-pdf-browser.mjs',
+  'tests/docx-browser.mjs',
   'tests/controls-browser.mjs',
   'tests/device-layout-browser.mjs',
   'tests/portable-settings-browser.mjs',

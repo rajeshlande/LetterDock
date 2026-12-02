@@ -141,6 +141,8 @@
     "insertSignature": "Insert signature",
     "signatureTip": "Place the cursor in the letter, then click an image. Repeat or insert different signatures as needed.",
     "pdfFont": "PDF font",
+    "exportDocx": "Export Word template",
+    "exportingDocx": "Building DOCX…",
     "fontNoto": "Noto Serif Devanagari (default)",
     "previewSwipe": "Swipe sideways to inspect the full page.",
     "renderPdfPreview": "Render PDF pages",
@@ -174,7 +176,11 @@
     "file": "Filename",
     "actions": "Actions",
     "record": "Record",
-    "statusLabel": "Status"
+    "statusLabel": "Status",
+    "docxTemplate": "Word (.docx) merge template",
+    "docxHint": "Use double-brace fields matching spreadsheet columns, plus today's date or company name. Template max 20 MB; batch output max 128 MB.",
+    "docxDownload": "Generate Word letters (.zip)",
+    "docxProgress": "Rendering Word files… {{done}}/{{total}}"
   },
   "history": {
     "title": "History",

@@ -35,6 +35,7 @@ import { previewFont } from '@/lib/letterFont'
 import { columnValue, mergeWhatsAppMessage } from '@/lib/whatsapp'
 import { safeRasterDataUri, sanitizeLetterHtml } from '@/lib/letterHtml'
 import { generateLetterPdf } from '@/lib/pdf'
+import { exportTemplateAsDocx, DOCX_MIME } from '@/lib/docx'
 import { base64ToUint8 } from '@/lib/format'
 
 const blankTemplate = (): Template => ({
@@ -68,6 +69,7 @@ export default function TemplateEditor() {
   const [mediaMessage, setMediaMessage] = useState('')
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null)
   const [pdfPreviewBusy, setPdfPreviewBusy] = useState(false)
+  const [exportingDocx, setExportingDocx] = useState(false)
   const imageInputRef = useRef<HTMLInputElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
 
@@ -217,6 +219,25 @@ export default function TemplateEditor() {
     }
   }
 
+  const exportDocx = async () => {
+    setExportingDocx(true)
+    try {
+      const result = await exportTemplateAsDocx(editor?.getHTML() ?? bodyHtml, form, letterhead)
+      const url = URL.createObjectURL(new Blob([result.blob], { type: DOCX_MIME }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = result.filename
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (error) {
+      toast('error', error instanceof Error ? error.message : String(error))
+    } finally {
+      setExportingDocx(false)
+    }
+  }
+
   const save = async () => {
     if (!form.name.trim()) { toast('error', t('editor.name') + ' *'); return }
     setSaving(true)
@@ -246,6 +267,10 @@ export default function TemplateEditor() {
         <div className="font-sans font-semibold text-brand-950 hidden sm:block">{isNew ? t('editor.newTitle') : t('editor.editTitle')}</div>
         <div className="ml-auto flex items-center gap-2">
           <LanguageChip language={form.language} />
+          <button type="button" className="btn-secondary" aria-label={t('editor.exportDocx')} onClick={exportDocx} disabled={exportingDocx}>
+            {exportingDocx ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
+            <span className="hidden sm:inline">{exportingDocx ? t('editor.exportingDocx') : t('editor.exportDocx')}</span>
+          </button>
           {missing.length > 0
             ? <span className="chip bg-red-100 text-red-700 border border-red-200"><AlertTriangle size={11} /> {t('editor.missingVars', { count: missing.length })}</span>
             : <span className="chip bg-emerald-100 text-emerald-700 border border-emerald-200"><CheckCircle2 size={11} /> {t('editor.allGood')}</span>}
