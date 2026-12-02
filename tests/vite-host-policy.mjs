@@ -82,8 +82,14 @@ async function testServer(mode, port) {
       ['app.e2b.app', 200],
       [additionalHost, 200],
       ['unlisted.invalid', 403],
+      ['localhost.attacker.invalid', 403],
+      ['app.e2b.app.attacker.invalid', 403],
+      ['localhost@attacker.invalid', 403],
       ['127.0.0.1', 403],
       ['10.1.2.3', 403],
+      ['2130706433', 403],
+      ['0x7f000001', 403],
+      ['0177.0.0.1', 403],
       ['[::1]', 403],
     ]) {
       assert.equal((await checkHost(port, hostname)).statusCode, expected, `${mode} Host: ${hostname}`)
