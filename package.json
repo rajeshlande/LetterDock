@@ -12,7 +12,8 @@
     "test:db": "node tests/whatsapp-db.mjs",
     "test:browser": "node tests/browser-smoke.mjs",
     "test:action-pins": "node tests/action-pins.mjs",
-    "verify": "npm run test:action-pins && npm run lint && npm run test:db && npm run build && npm run test:host",
+    "test:workflow-security": "node tests/workflow-security.mjs",
+    "verify": "npm run test:action-pins && npm run test:workflow-security && npm run lint && npm run test:db && npm run build && npm run test:host",
     "test:host": "node tests/vite-host-policy.mjs"
   },
   "dependencies": {
