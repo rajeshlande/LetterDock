@@ -24,6 +24,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Enforce pinned GitHub Actions
+        run: npm run test:action-pins
       # Dependency install hooks are unnecessary for this app's locked binary packages;
       # keep third-party lifecycle scripts from executing during dependency setup.
       - run: npm ci --ignore-scripts
