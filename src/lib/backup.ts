@@ -37,6 +37,11 @@ function isSignatureDataUri(value: string): boolean {
   return !!match && isBase64(match[1])
 }
 
+function isPdfBase64(value: string): boolean {
+  // A generated PDF must start with the PDF header; base64's first bytes are `%PDF-`.
+  return isBase64(value) && value.startsWith('JVBERi0')
+}
+
 // Validate enum and value constraints represented only in TypeScript/UI, not SQL DDL.
 function validateBackupSemantics(data: BackupData): void {
   if (data.settings.some(row => typeof row.key !== 'string' || typeof row.value !== 'string')) {
@@ -82,7 +87,7 @@ function validateBackupSemantics(data: BackupData): void {
   }
   if (data.generated_pdfs.some(row =>
     typeof row.record_id !== 'string' || typeof row.filename !== 'string' ||
-    typeof row.pdf_base64 !== 'string' || !isBase64(row.pdf_base64) || typeof row.generated_at !== 'string')) {
+    typeof row.pdf_base64 !== 'string' || !isPdfBase64(row.pdf_base64) || typeof row.generated_at !== 'string')) {
     throw new Error('Backup contains invalid PDF data')
   }
   if (data.whatsapp_status.some(row =>
