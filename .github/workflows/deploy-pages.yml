@@ -43,6 +43,7 @@ jobs:
             echo "VITE_BASE_PATH=/$REPO_NAME/" >> "$GITHUB_ENV"
           fi
       - run: npm run build
+      - run: npm run test:host
       - run: npm run test:browser
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
