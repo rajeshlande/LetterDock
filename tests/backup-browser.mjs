@@ -86,6 +86,9 @@ const rejectInvalidSemantics = async (name, mutate) => {
 }
 await rejectInvalidSemantics('unsupported-language.json', data => { data.templates[0].language = 'xx' })
 await rejectInvalidSemantics('unsupported-status.json', data => { data.records[0].status = 'corrupt' })
+await rejectInvalidSemantics('invalid-row-data.json', data => { data.records[0].data = '[]' })
+await rejectInvalidSemantics('invalid-pdf-data.json', data => { data.generated_pdfs[0].pdf_base64 = 'not-base64' })
+await rejectInvalidSemantics('invalid-whatsapp-status.json', data => { data.whatsapp_status[0].updated_at = null })
 await rejectInvalidSemantics('invalid-signature.json', data => {
   data.signatures.push({ id: 'bad-signature', name: 'Broken', data_uri: 'not-an-image', created_at: new Date().toISOString() })
 })

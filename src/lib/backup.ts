@@ -16,6 +16,27 @@ export interface BackupFile { format: 'letterdock-workspace'; version: 1; export
 const names = Object.keys(columns) as BackupTable[]
 const encoder = new TextEncoder()
 
+function isRecordData(value: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(value)
+    return !!parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
+      Object.values(parsed as Record<string, unknown>).every(cell => typeof cell === 'string')
+  } catch {
+    return false
+  }
+}
+
+function isBase64(value: string): boolean {
+  return value.length > 0 && value.length % 4 === 0 &&
+    /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)
+}
+
+function isSignatureDataUri(value: string): boolean {
+  if (value.length > 1024 * 1024) return false
+  const match = /^data:image\/(?:png|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value)
+  return !!match && isBase64(match[1])
+}
+
 // Validate enum and value constraints represented only in TypeScript/UI, not SQL DDL.
 function validateBackupSemantics(data: BackupData): void {
   if (data.settings.some(row => typeof row.key !== 'string' || typeof row.value !== 'string')) {
@@ -45,7 +66,8 @@ function validateBackupSemantics(data: BackupData): void {
   if (data.records.some(row =>
     typeof row.id !== 'string' || typeof row.batch_id !== 'string' ||
     typeof row.row_number !== 'number' || !Number.isSafeInteger(row.row_number) || row.row_number < 1 ||
-    typeof row.data !== 'string' || !['pending', 'generated', 'failed'].includes(String(row.status)) ||
+    typeof row.data !== 'string' || !isRecordData(row.data) ||
+    !['pending', 'generated', 'failed'].includes(String(row.status)) ||
     (row.filename !== null && typeof row.filename !== 'string') ||
     (row.error !== null && typeof row.error !== 'string') ||
     (row.generated_at !== null && typeof row.generated_at !== 'string') ||
@@ -55,14 +77,18 @@ function validateBackupSemantics(data: BackupData): void {
   }
   if (data.signatures.some(row =>
     typeof row.id !== 'string' || typeof row.name !== 'string' ||
-    typeof row.data_uri !== 'string' || row.data_uri.length > 1024 * 1024 ||
-    !/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(row.data_uri))) {
+    typeof row.data_uri !== 'string' || !isSignatureDataUri(row.data_uri))) {
     throw new Error('Backup contains invalid signature data')
   }
   if (data.generated_pdfs.some(row =>
     typeof row.record_id !== 'string' || typeof row.filename !== 'string' ||
-    typeof row.pdf_base64 !== 'string' || typeof row.generated_at !== 'string')) {
+    typeof row.pdf_base64 !== 'string' || !isBase64(row.pdf_base64) || typeof row.generated_at !== 'string')) {
     throw new Error('Backup contains invalid PDF data')
+  }
+  if (data.whatsapp_status.some(row =>
+    typeof row.record_id !== 'string' || !['opened', 'confirmed', 'not_sent'].includes(String(row.state)) ||
+    typeof row.updated_at !== 'string')) {
+    throw new Error('Backup contains invalid WhatsApp status data')
   }
 }
 async function hash(data: BackupData) {
@@ -106,7 +132,6 @@ export async function parseBackup(text: string): Promise<BackupFile> {
     backup.data.generated_pdfs.some(r => !recordIds.has(r.record_id)) ||
     backup.data.whatsapp_status.some(r => !recordIds.has(r.record_id))) throw new Error('Backup has missing batch/record references')
   if (backup.data.records.some(r => { try { return !JSON.parse(String(r.data)) || typeof JSON.parse(String(r.data)) !== 'object' } catch { return true } })) throw new Error('Backup contains invalid row data')
-  if (backup.data.whatsapp_status.some(r => !['opened', 'confirmed', 'not_sent'].includes(String(r.state)))) throw new Error('Invalid WhatsApp status')
   for (const table of names) {
     const ids = backup.data[table].map(r => r[columns[table][0]])
     if (new Set(ids).size !== ids.length) throw new Error(`Duplicate ${table} IDs`)
