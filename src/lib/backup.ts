@@ -26,6 +26,12 @@ function isRecordData(value: string): boolean {
   }
 }
 
+function isTimestamp(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return false
+  const parsed = new Date(value)
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString() === value
+}
+
 function isBase64(value: string): boolean {
   return value.length > 0 && value.length % 4 === 0 &&
     /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)
@@ -59,13 +65,13 @@ function validateBackupSemantics(data: BackupData): void {
       typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100) ||
     typeof row.body_html !== 'string' || typeof row.filename_pattern !== 'string' ||
     typeof row.whatsapp_phone_column !== 'string' || typeof row.whatsapp_message !== 'string' ||
-    typeof row.created_at !== 'string' || typeof row.updated_at !== 'string')) {
+    !isTimestamp(row.created_at) || !isTimestamp(row.updated_at))) {
     throw new Error('Backup contains invalid template settings')
   }
   if (data.batches.some(row =>
     typeof row.id !== 'string' || typeof row.filename !== 'string' || typeof row.sheet_name !== 'string' ||
     typeof row.row_count !== 'number' || !Number.isSafeInteger(row.row_count) || row.row_count < 0 ||
-    typeof row.uploaded_at !== 'string')) {
+    !isTimestamp(row.uploaded_at))) {
     throw new Error('Backup contains invalid batch data')
   }
   if (data.records.some(row =>
@@ -75,7 +81,7 @@ function validateBackupSemantics(data: BackupData): void {
     !['pending', 'generated', 'failed'].includes(String(row.status)) ||
     (row.filename !== null && typeof row.filename !== 'string') ||
     (row.error !== null && typeof row.error !== 'string') ||
-    (row.generated_at !== null && typeof row.generated_at !== 'string') ||
+    (row.generated_at !== null && !isTimestamp(row.generated_at)) ||
     (row.template_id !== null && typeof row.template_id !== 'string') ||
     (row.template_name !== null && typeof row.template_name !== 'string'))) {
     throw new Error('Backup contains invalid record data')
@@ -83,17 +89,17 @@ function validateBackupSemantics(data: BackupData): void {
   if (data.signatures.some(row =>
     typeof row.id !== 'string' || typeof row.name !== 'string' ||
     typeof row.data_uri !== 'string' || !isSignatureDataUri(row.data_uri) ||
-    typeof row.created_at !== 'string')) {
+    !isTimestamp(row.created_at))) {
     throw new Error('Backup contains invalid signature data')
   }
   if (data.generated_pdfs.some(row =>
     typeof row.record_id !== 'string' || typeof row.filename !== 'string' ||
-    typeof row.pdf_base64 !== 'string' || !isPdfBase64(row.pdf_base64) || typeof row.generated_at !== 'string')) {
+    typeof row.pdf_base64 !== 'string' || !isPdfBase64(row.pdf_base64) || !isTimestamp(row.generated_at))) {
     throw new Error('Backup contains invalid PDF data')
   }
   if (data.whatsapp_status.some(row =>
     typeof row.record_id !== 'string' || !['opened', 'confirmed', 'not_sent'].includes(String(row.state)) ||
-    typeof row.updated_at !== 'string')) {
+    !isTimestamp(row.updated_at))) {
     throw new Error('Backup contains invalid WhatsApp status data')
   }
 }
@@ -119,7 +125,7 @@ export async function parseBackup(text: string): Promise<BackupFile> {
   const backup = doc as BackupFile
   // Accept v1 exports from before the rename without changing their schema.
   if (!['letterdock-workspace', 'lettera-workspace'].includes(backup.format) || backup.version !== 1 || !backup.data || typeof backup.data !== 'object') throw new Error('Unsupported backup format/version')
-  if (!backup.exportedAt || !Number.isFinite(Date.parse(backup.exportedAt))) throw new Error('Missing export date')
+  if (!isTimestamp(backup.exportedAt)) throw new Error('Missing or invalid export date')
   for (const table of names) {
     const rows = backup.data[table]
     if (!Array.isArray(rows) || rows.length > 100000) throw new Error(`Invalid ${table} data`)
