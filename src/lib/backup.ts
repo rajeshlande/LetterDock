@@ -146,14 +146,15 @@ export async function parseBackup(text: string): Promise<BackupFile> {
 
 export async function restoreBackup(backup: BackupFile, mode: RestoreMode): Promise<void> {
   if (mode !== 'replace' && mode !== 'merge') throw new Error('Choose a restore mode')
-  // Always revalidate, even when a caller bypasses the file picker.
-  await parseBackup(JSON.stringify(backup))
+  // Restore only the validated JSON snapshot, never the caller-owned object which
+  // could be mutated while asynchronous checksum validation is in progress.
+  const validated = await parseBackup(JSON.stringify(backup))
   await initDb()
   await (await getDb()).transaction(async tx => {
     if (mode === 'merge') {
       // A re-imported record owns its PDF/status too: never retain a stale local
       // attachment or old manual status if the imported record replaced it.
-      for (const record of backup.data.records) {
+      for (const record of validated.data.records) {
         await tx.query('DELETE FROM whatsapp_status WHERE record_id=$1', [record.id])
         await tx.query('DELETE FROM generated_pdfs WHERE record_id=$1', [record.id])
       }
@@ -164,7 +165,7 @@ export async function restoreBackup(backup: BackupFile, mode: RestoreMode): Prom
       const primary = cols[0]
       const query = `INSERT INTO ${table} (${cols.join(',')}) VALUES (${cols.map((_, i) => '$' + (i + 1)).join(',')})
         ON CONFLICT (${primary}) DO UPDATE SET ${cols.slice(1).map(col => `${col}=excluded.${col}`).join(',')}`
-      for (const row of backup.data[table]) await tx.query(query, cols.map(col => row[col]))
+      for (const row of validated.data[table]) await tx.query(query, cols.map(col => row[col]))
     }
   })
   await (await getDb()).syncToFs() // Durable IndexedDB flush before Settings reloads this tab.

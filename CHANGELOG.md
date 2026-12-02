@@ -26,7 +26,7 @@ All notable project changes are tracked here. The format follows [Keep a Changel
 - GitHub Actions and npm dependency updates are checked weekly by Dependabot; CI runs `npm audit`, installs the locked npm tree with lifecycle scripts disabled, checkout no longer persists credentials, the Pages artifact uploader is directly SHA-pinned, and only `main` can deploy (including manual dispatch).
 - Removed the 250 MiB backup-import size cap as requested; very large backups can consume substantial browser memory and processing time.
 - Added a Vite dev/preview middleware guard that rejects literal-IP and unlisted Host headers while preserving localhost and configured proxy hosts.
-- Full-workspace restore now validates record cell objects, template enums/ranges, row/status types, signatures, PDF base64 headers and WhatsApp state before changing the database.
+- Full-workspace restore now validates record cell objects, template enums/ranges, row/status types, signatures, PDF base64 headers and WhatsApp state before changing the database, and restores only the validated JSON snapshot captured at validation time.
 - PGlite's runtime module and database engine now load on first database use, after the initial React render; the runtime and WASM/data assets remain in the install-time offline precache.
 - Vite dev and preview servers now bind to localhost by default and use an explicit host allowlist; remote workspace previews require an explicit bind override and only the configured proxy domains are accepted.
 - LetterDock now fills the desktop viewport; iOS/iPadOS and Android select the mobile navigation shell from platform signals, with CSS breakpoints retained as the responsive fallback.
