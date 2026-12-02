@@ -28,6 +28,12 @@ try {
   const templatePackage = JSON.parse(await readFile(templateFile, 'utf8'))
   assert.equal(templatePackage.format, 'letterdock-template')
   assert.equal(templatePackage.template.name, templateName)
+  const invalidTemplateDate = { ...templatePackage, exportedAt: '2025-02-30T12:00:00.000Z' }
+  const invalidTemplateDateFile = join(temp, 'invalid-template-date.json')
+  await writeFile(invalidTemplateDateFile, JSON.stringify(invalidTemplateDate))
+  await page.locator('input[aria-label="Import template file"]').setInputFiles(invalidTemplateDateFile)
+  await page.getByText(/Template import failed/).waitFor()
+  assert.equal(await page.getByRole('heading', { name: templateName, exact: true }).count(), initialCount)
   templatePackage.template.bodyHtml = '<script>window.bad=true</script><p>Portable text</p><img src="https://invalid.example/image.png">'
   const unsafeTemplateFile = join(temp, 'unsafe-template.json')
   await writeFile(unsafeTemplateFile, JSON.stringify(templatePackage))
@@ -73,6 +79,12 @@ try {
   assert.equal(letterheadPackage.letterhead.companyName, 'Portable Test Company')
   assert.match(letterheadPackage.letterhead.logoDataUri, /^data:image\/png;base64,/)
   assert.ok(letterheadPackage.signatures.some(signature => signature.name === 'Portable Test Sign'))
+  const invalidLetterheadDate = { ...letterheadPackage, exportedAt: '1' }
+  const invalidLetterheadDateFile = join(temp, 'invalid-letterhead-date.json')
+  await writeFile(invalidLetterheadDateFile, JSON.stringify(invalidLetterheadDate))
+  await page.locator('input[aria-label="Import letterhead"]').setInputFiles(invalidLetterheadDateFile)
+  await page.getByText(/Letterhead import failed/).waitFor()
+  assert.equal(await page.locator('#co-name').inputValue(), 'Portable Test Company')
 
   letterheadPackage.letterhead.companyName = 'Imported Portable Company'
   letterheadPackage.signatures.push({ name: 'Imported Extra Sign', dataUri: `data:image/png;base64,${tinyPng}` })
