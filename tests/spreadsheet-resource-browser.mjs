@@ -35,7 +35,19 @@ try {
   assert.equal(await page.getByText('Columns detected (100)').count(), 1)
   assert.equal(await page.getByText('Beyond row limit').count(), 0)
   assert.equal(await page.getByText('outside_column_limit').count(), 0)
-  console.log('Spreadsheet row and column processing limits: PASS')
+
+  // The official patched parser must retain legacy XLS support as well as XLSX.
+  const legacyWorkbook = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(legacyWorkbook, XLSX.utils.aoa_to_sheet([['name'], ['Legacy XLS row']]), 'Legacy')
+  const legacyFile = XLSX.write(legacyWorkbook, { bookType: 'xls', type: 'buffer' })
+  await page.locator('input[type=file][accept=".xlsx,.xls,.csv"]').setInputFiles({
+    name: 'legacy.xls',
+    mimeType: 'application/vnd.ms-excel',
+    buffer: legacyFile,
+  })
+  await page.getByText('1 rows detected').waitFor()
+  await page.getByText('Legacy XLS row').waitFor()
+  console.log('Spreadsheet row and column limits plus legacy XLS import: PASS')
 } finally {
   await browser.close()
 }

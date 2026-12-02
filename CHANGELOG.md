@@ -21,6 +21,8 @@ All notable project changes are tracked here. The format follows [Keep a Changel
 - Generate's batch/template selection grid now uses an explicit mobile-first single-column track, preventing card content from expanding beyond the content area on narrow phones and tablets.
 
 ### Changed
+- Replaced the unpatched npm-registry SheetJS `xlsx@0.18.5` with the official `xlsx@0.20.3` tarball, vendored and integrity-locked.
+- GitHub Pages workflow actions are pinned to verified release commit SHAs, with Dependabot scheduled to check for updates weekly.
 - PGlite's runtime module and database engine now load on first database use, after the initial React render; the runtime and WASM/data assets remain in the install-time offline precache.
 - Vite dev and preview servers now bind to localhost by default and use an explicit host allowlist; remote workspace previews require an explicit bind override and only the configured proxy domains are accepted.
 - LetterDock now fills the desktop viewport; iOS/iPadOS and Android select the mobile navigation shell from platform signals, with CSS breakpoints retained as the responsive fallback.
