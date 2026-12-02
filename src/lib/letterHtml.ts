@@ -34,8 +34,19 @@ const SAFE_STYLES: Record<string, RegExp> = {
 /** Only inline raster image data; never an external URL, SVG or an attribute escape. */
 export function safeRasterDataUri(value: string): string | null {
   if (typeof value !== 'string' || value.length > 1024 * 1024) return null
-  const match = /^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value)
-  if (!match || match[1].length % 4 !== 0) return null
+  const match = /^data:image\/(png|jpeg|webp);base64,((?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?)$/.exec(value)
+  if (!match || !match[2]) return null
+  const mime = match[1]
+  const encoded = match[2]
+  if (encoded.length < 16) return null
+  const prefix = atob(encoded.slice(0, 16))
+  const bytes = Array.from(prefix, char => char.charCodeAt(0))
+  const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+    bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
+  const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+  const webp = bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+  if ((mime === 'png' && !png) || (mime === 'jpeg' && !jpeg) || (mime === 'webp' && !webp)) return null
   return value
 }
 

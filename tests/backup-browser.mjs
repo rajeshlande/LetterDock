@@ -92,6 +92,9 @@ await rejectInvalidSemantics('invalid-whatsapp-status.json', data => { data.what
 await rejectInvalidSemantics('invalid-signature.json', data => {
   data.signatures.push({ id: 'bad-signature', name: 'Broken', data_uri: 'not-an-image', created_at: new Date().toISOString() })
 })
+await rejectInvalidSemantics('signature-wrong-magic.json', data => {
+  data.signatures.push({ id: 'wrong-magic', name: 'Not a PNG', data_uri: `data:image/png;base64,${btoa('not a PNG image')}`, created_at: new Date().toISOString() })
+})
 await rejectInvalidSemantics('invalid-signature-date.json', data => {
   data.signatures.push({ id: 'bad-signature-date', name: 'Broken date', data_uri: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pKcAAAAASUVORK5CYII=', created_at: 'not-a-timestamp' })
 })

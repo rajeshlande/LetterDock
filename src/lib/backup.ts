@@ -1,4 +1,5 @@
 import { getDb, initDb } from '@/db'
+import { safeRasterDataUri } from '@/lib/letterHtml'
 
 export type RestoreMode = 'replace' | 'merge'
 const columns = {
@@ -40,7 +41,7 @@ function isBase64(value: string): boolean {
 function isSignatureDataUri(value: string): boolean {
   if (value.length > 1024 * 1024) return false
   const match = /^data:image\/(?:png|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value)
-  return !!match && isBase64(match[1])
+  return !!match && isBase64(match[1]) && safeRasterDataUri(value) === value
 }
 
 function isPdfBase64(value: string): boolean {
