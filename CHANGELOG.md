@@ -22,6 +22,7 @@ All notable project changes are tracked here. The format follows [Keep a Changel
 
 ### Changed
 - Replaced the unpatched npm-registry SheetJS `xlsx@0.18.5` with the official `xlsx@0.20.3` tarball, vendored and integrity-locked.
+- Removed the unused direct `pdfjs-dist` dev dependency and overrode Workbox's `glob` to fixed `14.0.6`; the dependency refresh also removes the vulnerable `cross-spawn` chain. Full `npm audit` now reports zero findings.
 - GitHub Pages workflow actions are pinned to verified release commit SHAs, with Dependabot scheduled to check for updates weekly.
 - PGlite's runtime module and database engine now load on first database use, after the initial React render; the runtime and WASM/data assets remain in the install-time offline precache.
 - Vite dev and preview servers now bind to localhost by default and use an explicit host allowlist; remote workspace previews require an explicit bind override and only the configured proxy domains are accepted.
