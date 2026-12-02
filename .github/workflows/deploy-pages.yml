@@ -25,6 +25,8 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - name: Audit installed dependencies
+        run: npm audit --audit-level=low
       - run: npx playwright install --with-deps chromium
       - run: npm run lint
       - run: npm run test:db
