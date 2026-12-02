@@ -4,6 +4,13 @@ import { VitePWA } from 'vite-plugin-pwa'
 import path from 'node:path'
 
 const base = process.env.VITE_BASE_PATH || '/'
+const extraAllowedHosts = (process.env.ADDITIONAL_ALLOWED_HOSTS ?? '')
+  .split(',')
+  .map(host => host.trim())
+  .filter(Boolean)
+// Vite's `allowedHosts: true` disables its DNS-rebinding host check. Keep the
+// local default and allow only Arena's preview domain plus explicit additions.
+const allowedHosts = [...new Set(['.e2b.app', ...extraAllowedHosts])]
 
 export default defineConfig({
   plugins: [
@@ -44,6 +51,6 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },
-  server: { host: '0.0.0.0', port: 5173, allowedHosts: true },
-  preview: { host: '0.0.0.0', port: 4173, allowedHosts: true },
+  server: { host: process.env.DEV_SERVER_HOST || 'localhost', port: 5173, allowedHosts },
+  preview: { host: process.env.PREVIEW_SERVER_HOST || 'localhost', port: 4173, allowedHosts },
 })

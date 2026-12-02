@@ -1,5 +1,7 @@
-// The upload-size cap limits compressed bytes; this separately limits how much
-// ZIP content XLSX parsing is allowed to expand in browser memory.
+import { Unzip, UnzipInflate, UnzipPassThrough } from 'fflate'
+
+// The upload-size cap limits compressed bytes; ZIP metadata is checked first,
+// then actual streamed output is counted so forged sizes cannot bypass the cap.
 export const MAX_SPREADSHEET_UNCOMPRESSED_BYTES = 64 * 1024 * 1024
 export const MAX_SPREADSHEET_ARCHIVE_ENTRIES = 2000
 export const SPREADSHEET_ARCHIVE_TOO_LARGE = 'SPREADSHEET_ARCHIVE_TOO_LARGE'
@@ -28,9 +30,7 @@ function findEndOfCentralDirectory(view: DataView): number {
   return -1
 }
 
-/** Check ZIP central-directory metadata before XLSX expands or parses entries. */
-export function validateSpreadsheetArchive(data: ArrayBuffer): void {
-  if (!isZip(data)) return // CSV and legacy XLS are not ZIP containers.
+function validateDeclaredArchiveSizes(data: ArrayBuffer): void {
   const view = new DataView(data)
   const endOffset = findEndOfCentralDirectory(view)
   if (endOffset < 0) throw new Error(SPREADSHEET_ARCHIVE_TOO_COMPLEX)
@@ -80,4 +80,62 @@ export function validateSpreadsheetArchive(data: ArrayBuffer): void {
   if (offset !== centralDirectoryOffset + centralDirectorySize) {
     throw new Error(SPREADSHEET_ARCHIVE_TOO_COMPLEX)
   }
+}
+
+/**
+ * Stream-decompress ZIP members and enforce the cap against actual output.
+ * Only one member is actively inflated at a time; output chunks are discarded.
+ */
+function validateActualExpandedSize(data: ArrayBuffer): void {
+  let entryCount = 0
+  let expandedBytes = 0
+  let failure: string | null = null
+  const unzip = new Unzip(file => {
+    entryCount++
+    if (failure || entryCount > MAX_SPREADSHEET_ARCHIVE_ENTRIES) {
+      failure ??= SPREADSHEET_ARCHIVE_TOO_COMPLEX
+      file.terminate()
+      return
+    }
+    file.ondata = (error, chunk) => {
+      if (failure) {
+        file.terminate()
+        return
+      }
+      if (error) {
+        failure ??= SPREADSHEET_ARCHIVE_TOO_COMPLEX
+        file.terminate()
+        return
+      }
+      expandedBytes += chunk.byteLength
+      if (expandedBytes > MAX_SPREADSHEET_UNCOMPRESSED_BYTES) {
+        failure = SPREADSHEET_ARCHIVE_TOO_LARGE
+        file.terminate()
+        // UnzipInflate is synchronous; throwing from its output callback unwinds
+        // the inflater immediately instead of merely discarding later chunks.
+        throw new Error(SPREADSHEET_ARCHIVE_TOO_LARGE)
+      }
+    }
+    try {
+      file.start()
+    } catch {
+      failure ??= SPREADSHEET_ARCHIVE_TOO_COMPLEX
+      file.terminate()
+    }
+  })
+  unzip.register(UnzipPassThrough)
+  unzip.register(UnzipInflate)
+  try {
+    unzip.push(new Uint8Array(data), true)
+  } catch {
+    failure ??= SPREADSHEET_ARCHIVE_TOO_COMPLEX
+  }
+  if (failure) throw new Error(failure)
+}
+
+/** Check ZIP metadata and actual streamed expansion before XLSX parsing. */
+export function validateSpreadsheetArchive(data: ArrayBuffer): void {
+  if (!isZip(data)) return // CSV and legacy XLS are not ZIP containers.
+  validateDeclaredArchiveSizes(data)
+  validateActualExpandedSize(data)
 }

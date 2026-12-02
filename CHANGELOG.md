@@ -14,13 +14,15 @@ All notable project changes are tracked here. The format follows [Keep a Changel
 - Added a production-build browser smoke runner and made the browser workflows a required GitHub Actions check before Pages deployment.
 - Shared Devanagari font files between browser previews and PDF generation instead of embedding duplicate font payloads; retained install-time offline caching and added an offline Hindi/Tiro PDF smoke test.
 - Split route pages into on-demand JavaScript chunks while keeping all routes precached for immediate offline availability; reduced the production entry chunk from 4.67 MB to about 338 KB.
-- Capped spreadsheet imports at 1,000 data rows and 100 columns during selected-sheet parsing; ZIP uploads are preflighted against 64 MiB expanded size and 2,000 entries before XLSX parsing.
+- Capped spreadsheet imports at 1,000 data rows and 100 columns during selected-sheet parsing; ZIP uploads are preflighted against declared and actual streamed expansion (64 MiB) and 2,000 entries before XLSX parsing.
 - Attributed Unslop design guidance and a scoped audit in `docs/UNSLOP_AUDIT.md`.
 
 ### Fixed
 - Generate's batch/template selection grid now uses an explicit mobile-first single-column track, preventing card content from expanding beyond the content area on narrow phones and tablets.
 
 ### Changed
+- PGlite's runtime module and database engine now load on first database use, after the initial React render; the runtime and WASM/data assets remain in the install-time offline precache.
+- Vite dev and preview servers now bind to localhost by default and use an explicit host allowlist; remote workspace previews require an explicit bind override and only the configured proxy domains are accepted.
 - LetterDock now fills the desktop viewport; iOS/iPadOS and Android select the mobile navigation shell from platform signals, with CSS breakpoints retained as the responsive fallback.
 - Redesigned the desktop sidebar with a clearer navigation hierarchy, larger targets, and the app's purple active-state palette; mobile bottom navigation remains unchanged.
 - Reworked the web-app README with local demo screenshots, navigation, user workflow, architecture, setup/deployment instructions, privacy limits and project-specific credits.

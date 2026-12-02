@@ -1,4 +1,4 @@
-import { db, initDb } from '@/db'
+import { getDb, initDb } from '@/db'
 
 export type RestoreMode = 'replace' | 'merge'
 const columns = {
@@ -24,7 +24,7 @@ export async function exportBackup(): Promise<BackupFile> {
   await initDb()
   const data = {} as BackupData
   for (const table of names) {
-    const { rows } = await db.query(`SELECT ${columns[table].join(', ')} FROM ${table} ORDER BY ${columns[table][0]}`)
+    const { rows } = await (await getDb()).query(`SELECT ${columns[table].join(', ')} FROM ${table} ORDER BY ${columns[table][0]}`)
     // Columns are hardcoded; the JSON payload contains the complete local workspace.
     Object.assign(data, { [table]: rows })
   }
@@ -68,7 +68,7 @@ export async function restoreBackup(backup: BackupFile, mode: RestoreMode): Prom
   // Always revalidate, even when a caller bypasses the file picker.
   await parseBackup(JSON.stringify(backup))
   await initDb()
-  await db.transaction(async tx => {
+  await (await getDb()).transaction(async tx => {
     if (mode === 'merge') {
       // A re-imported record owns its PDF/status too: never retain a stale local
       // attachment or old manual status if the imported record replaced it.
@@ -86,7 +86,7 @@ export async function restoreBackup(backup: BackupFile, mode: RestoreMode): Prom
       for (const row of backup.data[table]) await tx.query(query, cols.map(col => row[col]))
     }
   })
-  await db.syncToFs() // Durable IndexedDB flush before Settings reloads this tab.
+  await (await getDb()).syncToFs() // Durable IndexedDB flush before Settings reloads this tab.
   // Reload the UI after success: existing React state and i18n settings can otherwise be stale.
 }
 
