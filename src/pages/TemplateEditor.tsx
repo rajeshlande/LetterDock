@@ -189,6 +189,9 @@ export default function TemplateEditor() {
   )
   const waPreview = useMemo(() => mergeWhatsAppMessage(form, sampleRow, ctx.companyName), [form, sampleRow, ctx.companyName])
   const usedPlaceholders = useMemo(() => extractPlaceholders(bodyHtml || ''), [bodyHtml])
+  const previewLogo = safeRasterDataUri(letterhead?.logoDataUri ?? '')
+  const previewHasLetterhead = Boolean(form.showLetterhead && letterhead && (letterhead.companyName || letterhead.address || previewLogo))
+  const previewTopMargin = previewHasLetterhead ? Math.max(form.marginTop, 76 * 25.4 / 72) : form.marginTop
 
   const insertToken = useCallback((token: string) => {
     editor?.chain().focus().insertContent(`{{${token}}}`).run()
@@ -440,17 +443,33 @@ export default function TemplateEditor() {
           </div>
           <p className="xl:hidden text-[11px] text-slate-500">{t('editor.previewSwipe')}</p>
           <div className="overflow-auto rounded-xl bg-slate-300/60 p-3 sm:p-5 max-h-[80vh]">
-            <div className="letter-sheet min-w-[540px] xl:min-w-0 bg-white shadow-xl mx-auto px-[18mm] py-[14mm] font-serif text-[12px] leading-6 text-slate-900" style={{ fontFamily: previewFont(form) }}>
-              {form.showLetterhead && letterhead && (
-                <div className="border-b-2 border-gold-500 pb-2 mb-4" style={{ textAlign: letterhead.alignment }}>
-                  {safeRasterDataUri(letterhead.logoDataUri) && <img src={safeRasterDataUri(letterhead.logoDataUri)!} alt="logo" className="h-12 mb-1.5 inline-block" />}
-                  {letterhead.companyName && <div className="text-[15px] font-bold tracking-wide text-brand-950">{letterhead.companyName}</div>}
-                  {letterhead.address && <div className="text-[8.5px] text-slate-600 leading-tight">{letterhead.address}</div>}
-                  <div className="text-[8.5px] text-slate-600">{[letterhead.phone, letterhead.email, letterhead.website].filter(Boolean).join('  ·  ')}</div>
-                </div>
-              )}
+            <div
+              className="letter-sheet min-w-[540px] xl:min-w-0 bg-white shadow-xl mx-auto font-serif text-slate-900 relative"
+              data-page-size={form.pageSize}
+              data-preview-top-margin-mm={previewTopMargin.toFixed(2)}
+              style={{
+                width: `${form.pageSize === 'A4' ? 210 : 215.9}mm`,
+                minHeight: `${form.pageSize === 'A4' ? 297 : 279.4}mm`,
+                boxSizing: 'border-box',
+                paddingTop: `${previewTopMargin}mm`, paddingRight: `${form.marginRight}mm`,
+                paddingBottom: `${form.marginBottom}mm`, paddingLeft: `${form.marginLeft}mm`,
+                fontFamily: previewFont(form), fontSize: '11.5pt', lineHeight: 1.35,
+              }}
+            >
+              {previewHasLetterhead && letterhead && <div
+                className="absolute border-b"
+                style={{
+                  top: '4.23mm', left: `${form.marginLeft}mm`, right: `${form.marginRight}mm`,
+                  paddingBottom: '2mm', borderColor: '#b8860b', textAlign: letterhead.alignment,
+                }}
+              >
+                {previewLogo && <img src={previewLogo} alt="logo" style={{ width: '19.05mm', height: 'auto', margin: '0 auto 0.7mm' }} />}
+                {letterhead.companyName && <div style={{ fontSize: '15pt', fontWeight: 700, color: '#182a45' }}>{letterhead.companyName}</div>}
+                {letterhead.address && <div style={{ fontSize: '8.5pt', lineHeight: 1.25, color: '#475569', marginTop: '0.7mm' }}>{letterhead.address}</div>}
+                {[letterhead.phone, letterhead.email, letterhead.website].filter(Boolean).length > 0 && <div style={{ fontSize: '8.5pt', lineHeight: 1.25, color: '#475569', marginTop: '0.35mm' }}>{[letterhead.phone, letterhead.email, letterhead.website].filter(Boolean).join('   ·   ')}</div>}
+              </div>}
               <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
-              {form.pageNumbers && <div className="mt-6 text-center text-[9px] text-slate-400">— 1 / 1 —</div>}
+              {form.pageNumbers && <div className="absolute inset-x-0 text-center text-slate-400" style={{ bottom: `${form.marginBottom}mm`, fontSize: '8pt' }}>— 1 / 1 —</div>}
             </div>
           </div>
           {pdfPreviewUrl && <section className="card overflow-hidden" aria-labelledby="pdf-page-preview-title">

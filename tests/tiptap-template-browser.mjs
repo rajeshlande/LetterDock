@@ -111,7 +111,20 @@ try {
   assert.equal(await styledSpan.evaluate(el => getComputedStyle(el).color), 'rgb(192, 32, 32)')
   assert.equal(await styledSpan.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(241, 228, 255)')
 
+  // The paper preview follows the selected page size and print margins.
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.locator('#tpl-page').selectOption('LETTER')
+  await page.getByLabel('marginLeft').fill('25')
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  const letterSheet = page.locator('.letter-sheet')
+  assert.equal(await letterSheet.getAttribute('data-page-size'), 'LETTER')
+  assert.match(await letterSheet.getAttribute('style'), /width:\s*215\.9mm/i)
+  assert.equal(await letterSheet.evaluate(el => el.style.paddingLeft), '25mm')
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.locator('#tpl-page').selectOption('A4')
+  await page.getByLabel('marginLeft').fill('20')
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+
   await page.getByRole('button', { name: /Save template/i }).click()
   await page.getByRole('heading', { name, exact: true }).waitFor({ timeout: 120000 })
   await page.getByRole('heading', { name, exact: true }).click()
