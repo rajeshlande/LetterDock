@@ -55,7 +55,8 @@ function assertWorkflowSecurity(input) {
 
 const workflow = readFileSync(new URL('../.github/workflows/deploy-pages.yml', import.meta.url), 'utf8')
 assert.doesNotThrow(() => assertWorkflowSecurity(workflow))
-assert.doesNotThrow(() => assertWorkflowSecurity(workflow.replace(/\n/g, '\r\n')),
+const windowsWorkflow = workflow.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n')
+assert.doesNotThrow(() => assertWorkflowSecurity(windowsWorkflow),
   'Workflow policy checks must work with Windows CRLF checkouts')
 
 // Ensure the policy checker itself fails closed for common accidental regressions.
