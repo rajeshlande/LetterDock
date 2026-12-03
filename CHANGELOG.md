@@ -22,6 +22,7 @@ All notable project changes are tracked here. The format follows [Keep a Changel
 - Generate's batch/template selection grid now uses an explicit mobile-first single-column track, preventing card content from expanding beyond the content area on narrow phones and tablets.
 
 ### Changed
+- Group weekly Dependabot minor/patch npm updates together and GitHub Actions updates together; npm major upgrades remain separate for focused review.
 - Replaced the unpatched npm-registry SheetJS `xlsx@0.18.5` with the official `xlsx@0.20.3` tarball, vendored and integrity-locked.
 - Removed the unused direct `pdfjs-dist` dev dependency and overrode Workbox's `glob` to fixed `14.0.6`; the dependency refresh also removes the vulnerable `cross-spawn` chain. Full `npm audit` now reports zero findings.
 - GitHub Actions and npm dependency updates are checked weekly by Dependabot; CI defaults token scopes to none, enforces full-SHA action pins and least-privilege/main-only job permissions, and runs `npm audit`, installs the locked npm tree with lifecycle scripts disabled, checkout no longer persists credentials, and only `main` can deploy (including manual dispatch).
