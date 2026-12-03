@@ -8,28 +8,26 @@ const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const viteBin = resolve(projectRoot, 'node_modules/vite/bin/vite.js')
 const additionalHost = 'preview.internal'
 
-function waitForServer(child, expectedUrl, timeoutMs = 20_000) {
-  return new Promise((resolveReady, reject) => {
-    let output = ''
-    const timer = setTimeout(() => reject(new Error(`Vite did not start at ${expectedUrl}. Output:\n${output}`)), timeoutMs)
-    const collect = chunk => {
-      output += chunk.toString()
-      if (output.includes(expectedUrl)) {
-        clearTimeout(timer)
-        resolveReady()
-      }
+async function waitForServer(child, port, timeoutMs = 20_000) {
+  let output = ''
+  child.stdout.on('data', chunk => { output += chunk.toString() })
+  child.stderr.on('data', chunk => { output += chunk.toString() })
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) {
+      throw new Error(`Vite exited with code ${child.exitCode} before becoming ready. Output:\n${output}`)
     }
-    child.stdout.on('data', collect)
-    child.stderr.on('data', collect)
-    child.once('error', error => {
-      clearTimeout(timer)
-      reject(error)
-    })
-    child.once('exit', code => {
-      clearTimeout(timer)
-      reject(new Error(`Vite exited with code ${code} before becoming ready. Output:\n${output}`))
-    })
-  })
+    try {
+      // Probe the actual server using an allowed Host; don't parse Vite's
+      // console formatting, which can vary across Windows and CI environments.
+      const response = await checkHost(port, 'localhost')
+      if (response.statusCode === 200) return
+    } catch {
+      // Server is not listening yet; retry until the deadline.
+    }
+    await new Promise(resolveWait => setTimeout(resolveWait, 100))
+  }
+  throw new Error(`Vite did not become reachable over HTTP on port ${port}. Output:\n${output}`)
 }
 
 function checkHost(port, hostname, origin) {
@@ -76,7 +74,7 @@ async function testServer(mode, port) {
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   try {
-    await waitForServer(child, `http://127.0.0.1:${port}/`)
+    await waitForServer(child, port)
     for (const [hostname, expected] of [
       ['localhost', 200],
       ['app.e2b.app', 200],
