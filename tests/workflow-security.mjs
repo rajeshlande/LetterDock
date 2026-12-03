@@ -15,7 +15,9 @@ function nestedYamlLines(text, header, indent) {
   return children
 }
 
-function assertWorkflowSecurity(workflow) {
+function assertWorkflowSecurity(input) {
+  // Git for Windows may check out YAML with CRLF; normalize before exact policy anchors.
+  const workflow = input.replace(/\r\n/g, '\n')
   const topLevelKeys = workflow.split(/\r?\n/).filter(line => line && !/^\s/.test(line))
   assert.ok(topLevelKeys.includes('permissions: {}'), 'Workflow token permissions should default to none')
   assert.deepEqual(nestedYamlLines(workflow, 'on:', 0), [
@@ -53,6 +55,8 @@ function assertWorkflowSecurity(workflow) {
 
 const workflow = readFileSync(new URL('../.github/workflows/deploy-pages.yml', import.meta.url), 'utf8')
 assert.doesNotThrow(() => assertWorkflowSecurity(workflow))
+assert.doesNotThrow(() => assertWorkflowSecurity(workflow.replace(/\n/g, '\r\n')),
+  'Workflow policy checks must work with Windows CRLF checkouts')
 
 // Ensure the policy checker itself fails closed for common accidental regressions.
 assert.throws(() => assertWorkflowSecurity(workflow.replace('permissions: {}', 'permissions:\n  contents: write')),
