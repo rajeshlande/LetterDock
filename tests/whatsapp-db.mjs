@@ -4,7 +4,7 @@ import { PGlite } from '@electric-sql/pglite'
 
 // Run the actual migration SQL against a pre-feature database, not just a new install.
 const source = readFileSync('src/db/index.ts', 'utf8')
-const migration = source.match(/await db\.exec\("(ALTER TABLE records ADD COLUMN IF NOT EXISTS.*?)"\)/s)?.[1]
+const migration = source.match(/await (?:db|\(await getDb\(\)\))\.exec\("(ALTER TABLE records ADD COLUMN IF NOT EXISTS.*?)"\)/s)?.[1]
 assert.ok(migration, 'migration exists')
 const db = new PGlite()
 await db.exec(`CREATE TABLE templates (id TEXT PRIMARY KEY, name TEXT, font_family TEXT DEFAULT 'noto');

@@ -24,6 +24,12 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
 }
 
+function isCanonicalTimestamp(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return false
+  const date = new Date(value)
+  return Number.isFinite(date.getTime()) && date.toISOString() === value
+}
+
 function normalizedTemplate(value: unknown): Template {
   if (!isObject(value)) throw new Error('Invalid template entry')
   const t = value
@@ -60,7 +66,7 @@ export function makeTemplatePackage(templates: Template[], asLibrary = templates
 
 export function parseTemplatePackage(text: string): Template[] {
   const doc: unknown = JSON.parse(text)
-  if (!isObject(doc) || doc.version !== 1 || typeof doc.exportedAt !== 'string' || !Number.isFinite(Date.parse(doc.exportedAt))) throw new Error('Invalid template package')
+  if (!isObject(doc) || doc.version !== 1 || !isCanonicalTimestamp(doc.exportedAt)) throw new Error('Invalid template package')
   if (doc.format === 'letterdock-template' && doc.template) return [normalizedTemplate(doc.template)]
   if (doc.format === 'letterdock-template-library' && Array.isArray(doc.templates) && doc.templates.length > 0 && doc.templates.length <= 500) return doc.templates.map(normalizedTemplate)
   throw new Error('Unsupported template package format')
@@ -75,7 +81,7 @@ export function makeLetterheadPackage(letterhead: Letterhead, signatures: Signat
 
 export function parseLetterheadPackage(text: string): PortableLetterheadPackage {
   const doc: unknown = JSON.parse(text)
-  if (!isObject(doc) || doc.format !== 'letterdock-letterhead' || doc.version !== 1 || typeof doc.exportedAt !== 'string' || !Number.isFinite(Date.parse(doc.exportedAt)) || !isObject(doc.letterhead) || !Array.isArray(doc.signatures) || doc.signatures.length > 500) throw new Error('Invalid letterhead package')
+  if (!isObject(doc) || doc.format !== 'letterdock-letterhead' || doc.version !== 1 || !isCanonicalTimestamp(doc.exportedAt) || !isObject(doc.letterhead) || !Array.isArray(doc.signatures) || doc.signatures.length > 500) throw new Error('Invalid letterhead package')
   const l = doc.letterhead
   const textFields = ['companyName', 'address', 'phone', 'email', 'website'] as const
   if (textFields.some(key => typeof l[key] !== 'string' || (l[key] as string).length > 5000)) throw new Error('Invalid letterhead details')

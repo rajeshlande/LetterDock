@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import JSZip from 'jszip'
@@ -14,6 +14,7 @@ import { generateLetterPdf } from '@/lib/pdf'
 import { mergeFilenamePattern, mergeTemplatePreview } from '@/lib/merge'
 import { sanitizeFilename, downloadBase64Pdf } from '@/lib/format'
 import { addPdfToZip, downloadCombinedPdf } from '@/lib/pdfExport'
+import { fillDocxTemplate, inspectDocxTemplate, validateDocxTemplate, DOCX_MIME } from '@/lib/docx'
 import { printLetterHtml } from '@/lib/print'
 import { useToasts } from '@/store'
 import LanguageChip from '@/components/LanguageChip'
@@ -40,6 +41,8 @@ export default function Generate() {
   const [records, setRecords] = useState<RecordRow[]>([])
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [combinedProgress, setCombinedProgress] = useState<{ done: number; total: number } | null>(null)
+  const [docxTemplate, setDocxTemplate] = useState<{ name: string; bytes: ArrayBuffer } | null>(null)
+  const [docxProgress, setDocxProgress] = useState<{ done: number; total: number } | null>(null)
   const [busyRow, setBusyRow] = useState<string | null>(null)
   const [preview, setPreview] = useState<PreviewState>(null)
   const [shareRecord, setShareRecord] = useState<RecordRow | null>(null)
@@ -141,6 +144,62 @@ export default function Generate() {
       a.href = url; a.download = 'letters.zip'; a.click()
       setTimeout(() => URL.revokeObjectURL(url), 5000)
     } finally { setBusyRow(null) }
+  }
+
+  const onDocxFileSelected = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    try {
+      validateDocxTemplate(file)
+      const bytes = await file.arrayBuffer()
+      await inspectDocxTemplate(bytes)
+      setDocxTemplate({ name: file.name, bytes })
+    } catch (error) {
+      setDocxTemplate(null)
+      toast('error', error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  const generateDocxBatch = async () => {
+    if (!docxTemplate || !template || !batch || records.length === 0) return
+    setBusyRow('__docx__')
+    setDocxProgress({ done: 0, total: records.length })
+    try {
+      const archive = new JSZip()
+      const usedNames = new Set<string>()
+      const companyName = letterhead?.companyName ?? ''
+      let expandedBytes = 0
+      const maxExpandedBytes = 128 * 1024 * 1024
+      const wordTemplate = { ...template, filenamePattern: template.filenamePattern.replace(/\.pdf$/i, '') }
+      for (let index = 0; index < records.length; index++) {
+        const record = records[index]
+        const bytes = await fillDocxTemplate(docxTemplate.bytes, record.data, wordTemplate, letterhead ?? { companyName: '', address: '', phone: '', email: '', website: '', logoDataUri: '', alignment: 'left' })
+        expandedBytes += bytes.byteLength
+        if (expandedBytes > maxExpandedBytes) throw new Error('Word archive exceeds the 128 MB processing limit. Narrow the batch and retry.')
+        const stem = sanitizeFilename(mergeFilenamePattern(wordTemplate.filenamePattern, record.data, { language: template.language, companyName }))
+        let filename = `${stem || `row-${record.rowNumber}`}.docx`
+        let suffix = 2
+        while (usedNames.has(filename.toLowerCase())) filename = `${stem || `row-${record.rowNumber}`} (${suffix++}).docx`
+        usedNames.add(filename.toLowerCase())
+        archive.file(filename, bytes, { binary: true })
+        setDocxProgress({ done: index + 1, total: records.length })
+      }
+      const blob = await archive.generateAsync({ type: 'blob', compression: 'DEFLATE' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${sanitizeFilename(batch.filename.replace(/\.[^.]+$/, ''))}-word-letters.zip`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (error) {
+      toast('error', error instanceof Error ? error.message : String(error))
+    } finally {
+      setDocxProgress(null)
+      setBusyRow(null)
+    }
   }
 
   const downloadCombined = async () => {
@@ -275,6 +334,16 @@ export default function Generate() {
             <button className="btn-raised w-full justify-center mt-2 text-xs" onClick={downloadZip} disabled={doneCount === 0 || busyRow !== null || progress !== null}>
               {busyRow === '__zip__' ? <Loader2 size={15} className="animate-spin" /> : <Archive size={15} />} {t('generate.zipAll')}
             </button>
+            <div className="mt-4 border-t border-slate-200 pt-3 space-y-2">
+              <label className="block text-xs font-semibold text-slate-700" htmlFor="docx-template-file">{t('generate.docxTemplate')}</label>
+              <input id="docx-template-file" aria-label={t('generate.docxTemplate')} type="file" accept={`.docx,${DOCX_MIME}`} onChange={onDocxFileSelected} className="block w-full text-[11px] text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-white file:px-2 file:py-1.5 file:text-xs file:font-medium" />
+              {docxTemplate && <p className="truncate text-[10px] text-slate-500" title={docxTemplate.name}>{docxTemplate.name}</p>}
+              <p className="text-[10px] leading-relaxed text-slate-500">{t('generate.docxHint')} <code className="font-mono text-slate-700">{'{{Name}}'} · {'{{today}}'} · {'{{company_name}}'}</code></p>
+              <button type="button" className="btn-secondary w-full justify-center text-xs" onClick={generateDocxBatch} disabled={!docxTemplate || !template || !batch || records.length === 0 || busyRow !== null || progress !== null}>
+                {docxProgress ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
+                {docxProgress ? t('generate.docxProgress', docxProgress) : t('generate.docxDownload')}
+              </button>
+            </div>
           </div>
         </div>
 

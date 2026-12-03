@@ -22,7 +22,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Heading1, Heading2, Heading3,
   Table as TableIcon, CalendarDays, Building2, AlertTriangle, CheckCircle2, Loader2, PenLine,
   Undo2, Redo2, Highlighter, Subscript as SubscriptIcon, Superscript as SuperscriptIcon,
-  Link as LinkIcon, Unlink, Image as ImageIcon, Search, Quote, Code2, Minus, X, Rows3, Columns3,
+  Link as LinkIcon, Unlink, Image as ImageIcon, Search, Quote, Code2, Minus, X, Rows3, Columns3, FileText,
 } from 'lucide-react'
 import { getTemplate, saveTemplate, getLetterhead, listBatches, listRecords, listSignatures } from '@/db'
 import type { Letterhead, LetterLanguage, Template, Signature } from '@/types'
@@ -34,6 +34,9 @@ import clsx from '@/components/clsx'
 import { previewFont } from '@/lib/letterFont'
 import { columnValue, mergeWhatsAppMessage } from '@/lib/whatsapp'
 import { safeRasterDataUri, sanitizeLetterHtml } from '@/lib/letterHtml'
+import { generateLetterPdf } from '@/lib/pdf'
+import { exportTemplateAsDocx, DOCX_MIME } from '@/lib/docx'
+import { base64ToUint8 } from '@/lib/format'
 
 const blankTemplate = (): Template => ({
   id: '', name: '', language: 'en', fontFamily: 'noto', isDefault: false, pageSize: 'A4',
@@ -64,8 +67,13 @@ export default function TemplateEditor() {
   const [searchTerm, setSearchTerm] = useState('')
   const [replaceTerm, setReplaceTerm] = useState('')
   const [mediaMessage, setMediaMessage] = useState('')
+  const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null)
+  const [pdfPreviewBusy, setPdfPreviewBusy] = useState(false)
+  const [exportingDocx, setExportingDocx] = useState(false)
   const imageInputRef = useRef<HTMLInputElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => () => { if (pdfPreviewUrl) URL.revokeObjectURL(pdfPreviewUrl) }, [pdfPreviewUrl])
 
   // Load template (or leave blank for "new")
   useEffect(() => {
@@ -125,7 +133,7 @@ export default function TemplateEditor() {
         return false
       },
     },
-    onUpdate: ({ editor }) => setBodyHtml(sanitizeLetterHtml(editor.getHTML())),
+    onUpdate: ({ editor }) => { setBodyHtml(sanitizeLetterHtml(editor.getHTML())); setPdfPreviewUrl(null) },
 
   })
 
@@ -183,12 +191,52 @@ export default function TemplateEditor() {
   )
   const waPreview = useMemo(() => mergeWhatsAppMessage(form, sampleRow, ctx.companyName), [form, sampleRow, ctx.companyName])
   const usedPlaceholders = useMemo(() => extractPlaceholders(bodyHtml || ''), [bodyHtml])
+  const previewLogo = safeRasterDataUri(letterhead?.logoDataUri ?? '')
+  const previewHasLetterhead = Boolean(form.showLetterhead && letterhead && (letterhead.companyName || letterhead.address || previewLogo))
+  const previewTopMargin = previewHasLetterhead ? Math.max(form.marginTop, 76 * 25.4 / 72) : form.marginTop
 
   const insertToken = useCallback((token: string) => {
     editor?.chain().focus().insertContent(`{{${token}}}`).run()
   }, [editor])
 
-  const set = <K extends keyof Template>(key: K, value: Template[K]) => setForm(f => ({ ...f, [key]: value }))
+  const set = <K extends keyof Template>(key: K, value: Template[K]) => {
+    setPdfPreviewUrl(null)
+    setForm(f => ({ ...f, [key]: value }))
+  }
+
+  const renderPdfPreview = async () => {
+    if (!letterhead || pdfPreviewBusy) return
+    setPdfPreviewBusy(true)
+    try {
+      const output = await generateLetterPdf({ template: { ...form, bodyHtml: editor?.getHTML() ?? bodyHtml }, row: sampleRow, letterhead })
+      const bytes = base64ToUint8(output.base64)
+      const url = URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' }))
+      setPdfPreviewUrl(url)
+    } catch (error) {
+      toast('error', error instanceof Error ? error.message : String(error))
+    } finally {
+      setPdfPreviewBusy(false)
+    }
+  }
+
+  const exportDocx = async () => {
+    setExportingDocx(true)
+    try {
+      const result = await exportTemplateAsDocx(editor?.getHTML() ?? bodyHtml, form, letterhead)
+      const url = URL.createObjectURL(new Blob([result.blob], { type: DOCX_MIME }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = result.filename
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (error) {
+      toast('error', error instanceof Error ? error.message : String(error))
+    } finally {
+      setExportingDocx(false)
+    }
+  }
 
   const save = async () => {
     if (!form.name.trim()) { toast('error', t('editor.name') + ' *'); return }
@@ -219,6 +267,10 @@ export default function TemplateEditor() {
         <div className="font-sans font-semibold text-brand-950 hidden sm:block">{isNew ? t('editor.newTitle') : t('editor.editTitle')}</div>
         <div className="ml-auto flex items-center gap-2">
           <LanguageChip language={form.language} />
+          <button type="button" className="btn-secondary" aria-label={t('editor.exportDocx')} onClick={exportDocx} disabled={exportingDocx}>
+            {exportingDocx ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
+            <span className="hidden sm:inline">{exportingDocx ? t('editor.exportingDocx') : t('editor.exportDocx')}</span>
+          </button>
           {missing.length > 0
             ? <span className="chip bg-red-100 text-red-700 border border-red-200"><AlertTriangle size={11} /> {t('editor.missingVars', { count: missing.length })}</span>
             : <span className="chip bg-emerald-100 text-emerald-700 border border-emerald-200"><CheckCircle2 size={11} /> {t('editor.allGood')}</span>}
@@ -397,32 +449,64 @@ export default function TemplateEditor() {
 
         {/* ===== Right: live preview ===== */}
         <div className={clsx('space-y-3 min-w-0', mobilePane !== 'preview' && 'hidden xl:block')}>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs font-bold uppercase tracking-widest text-slate-500">{t('common.preview')}</div>
-            <label className="flex items-center gap-2 text-xs text-slate-600">
-              {t('editor.sampleRow')}
-              <select className="input !w-auto !py-1 text-xs" value={sampleIndex} onChange={e => setSampleIndex(Number(e.target.value))}>
-                {sampleRows.slice(0, 10).map((r, i) => (
-                  <option key={i} value={i}>{i === 0 ? t('editor.firstRow') : `#${i + 1}`} — {Object.values(r)[0] || `Row ${i + 1}`}</option>
-                ))}
-              </select>
-            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className="btn-secondary !px-2 !py-1 text-xs" onClick={renderPdfPreview} disabled={!letterhead || pdfPreviewBusy}>
+                {pdfPreviewBusy ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
+                {pdfPreviewBusy ? t('editor.renderingPdfPreview') : t('editor.renderPdfPreview')}
+              </button>
+              <label className="flex items-center gap-2 text-xs text-slate-600">
+                {t('editor.sampleRow')}
+                <select className="input !w-auto !py-1 text-xs" value={sampleIndex} onChange={e => { setPdfPreviewUrl(null); setSampleIndex(Number(e.target.value)) }}>
+                  {sampleRows.slice(0, 10).map((r, i) => (
+                    <option key={i} value={i}>{i === 0 ? t('editor.firstRow') : `#${i + 1}`} — {Object.values(r)[0] || `Row ${i + 1}`}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
           </div>
           <p className="xl:hidden text-[11px] text-slate-500">{t('editor.previewSwipe')}</p>
           <div className="overflow-auto rounded-xl bg-slate-300/60 p-3 sm:p-5 max-h-[80vh]">
-            <div className="letter-sheet min-w-[540px] xl:min-w-0 bg-white shadow-xl mx-auto px-[18mm] py-[14mm] font-serif text-[12px] leading-6 text-slate-900" style={{ fontFamily: previewFont(form) }}>
-              {form.showLetterhead && letterhead && (
-                <div className="border-b-2 border-gold-500 pb-2 mb-4" style={{ textAlign: letterhead.alignment }}>
-                  {safeRasterDataUri(letterhead.logoDataUri) && <img src={safeRasterDataUri(letterhead.logoDataUri)!} alt="logo" className="h-12 mb-1.5 inline-block" />}
-                  {letterhead.companyName && <div className="text-[15px] font-bold tracking-wide text-brand-950">{letterhead.companyName}</div>}
-                  {letterhead.address && <div className="text-[8.5px] text-slate-600 leading-tight">{letterhead.address}</div>}
-                  <div className="text-[8.5px] text-slate-600">{[letterhead.phone, letterhead.email, letterhead.website].filter(Boolean).join('  ·  ')}</div>
-                </div>
-              )}
+            <div
+              className="letter-sheet min-w-[540px] xl:min-w-0 bg-white shadow-xl mx-auto font-serif text-slate-900 relative"
+              data-page-size={form.pageSize}
+              data-preview-top-margin-mm={previewTopMargin.toFixed(2)}
+              style={{
+                width: `${form.pageSize === 'A4' ? 210 : 215.9}mm`,
+                minHeight: `${form.pageSize === 'A4' ? 297 : 279.4}mm`,
+                boxSizing: 'border-box',
+                paddingTop: `${previewTopMargin}mm`, paddingRight: `${form.marginRight}mm`,
+                paddingBottom: `${form.marginBottom}mm`, paddingLeft: `${form.marginLeft}mm`,
+                fontFamily: previewFont(form), fontSize: '11.5pt', lineHeight: 1.35,
+              }}
+            >
+              {previewHasLetterhead && letterhead && <div
+                className="absolute border-b"
+                style={{
+                  top: '4.23mm', left: `${form.marginLeft}mm`, right: `${form.marginRight}mm`,
+                  paddingBottom: '2mm', borderColor: '#b8860b', textAlign: letterhead.alignment,
+                }}
+              >
+                {previewLogo && <img src={previewLogo} alt="logo" style={{ width: '19.05mm', height: 'auto', margin: '0 auto 0.7mm' }} />}
+                {letterhead.companyName && <div style={{ fontSize: '15pt', fontWeight: 700, color: '#182a45' }}>{letterhead.companyName}</div>}
+                {letterhead.address && <div style={{ fontSize: '8.5pt', lineHeight: 1.25, color: '#475569', marginTop: '0.7mm' }}>{letterhead.address}</div>}
+                {[letterhead.phone, letterhead.email, letterhead.website].filter(Boolean).length > 0 && <div style={{ fontSize: '8.5pt', lineHeight: 1.25, color: '#475569', marginTop: '0.35mm' }}>{[letterhead.phone, letterhead.email, letterhead.website].filter(Boolean).join('   ·   ')}</div>}
+              </div>}
               <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
-              {form.pageNumbers && <div className="mt-6 text-center text-[9px] text-slate-400">— 1 / 1 —</div>}
+              {form.pageNumbers && <div className="absolute inset-x-0 text-center text-slate-400" style={{ bottom: `${form.marginBottom}mm`, fontSize: '8pt' }}>— 1 / 1 —</div>}
             </div>
           </div>
+          {pdfPreviewUrl && <section className="card overflow-hidden" aria-labelledby="pdf-page-preview-title">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+              <div>
+                <h3 id="pdf-page-preview-title" className="text-sm font-semibold text-slate-800">{t('editor.pdfPagesTitle')}</h3>
+                <p className="text-xs text-slate-500">{t('editor.pdfPagesHint')}</p>
+              </div>
+              <a className="btn-ghost text-xs" href={pdfPreviewUrl} target="_blank" rel="noreferrer">{t('editor.openPdfPreview')}</a>
+            </div>
+            <iframe title={t('editor.pdfPagesTitle')} src={pdfPreviewUrl} className="h-[70vh] min-h-[480px] w-full bg-slate-100" />
+          </section>}
           <div className="card p-4 space-y-2">
             <div className="text-xs font-bold uppercase tracking-widest text-slate-500">{t('whatsapp.preview')}</div>
             <div className="text-xs text-slate-500">{t('whatsapp.phone')}: {columnValue(sampleRow, form.whatsappPhoneColumn) || '—'}</div>
