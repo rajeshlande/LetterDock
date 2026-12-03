@@ -14,28 +14,23 @@ const child = spawn(process.execPath, [viteBin, '--host', '127.0.0.1', '--port',
   stdio: ['ignore', 'pipe', 'pipe'],
 })
 
-function waitForServer() {
-  return new Promise((resolveReady, reject) => {
-    let output = ''
-    const timer = setTimeout(() => reject(new Error(`Vite did not start. Output:\n${output}`)), 30_000)
-    const collect = chunk => {
-      output += chunk.toString()
-      if (output.includes(`:${port}/`)) {
-        clearTimeout(timer)
-        resolveReady()
-      }
+async function waitForServer() {
+  let output = ''
+  child.stdout.on('data', chunk => { output += chunk.toString() })
+  child.stderr.on('data', chunk => { output += chunk.toString() })
+  const deadline = Date.now() + 30_000
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) throw new Error(`Vite exited with code ${child.exitCode}. Output:\n${output}`)
+    try {
+      // Probe the actual HTTP endpoint instead of relying on Vite's formatted
+      // console output, which can vary by Node/Vite version and CI TTY setup.
+      await fetch(`${origin}/tests/backup-race-harness.html`, { signal: AbortSignal.timeout(1_000) })
+      return
+    } catch {
+      await new Promise(resolveWait => setTimeout(resolveWait, 100))
     }
-    child.stdout.on('data', collect)
-    child.stderr.on('data', collect)
-    child.once('error', error => {
-      clearTimeout(timer)
-      reject(error)
-    })
-    child.once('exit', code => {
-      clearTimeout(timer)
-      reject(new Error(`Vite exited with code ${code}. Output:\n${output}`))
-    })
-  })
+  }
+  throw new Error(`Vite did not become reachable over HTTP. Output:\n${output}`)
 }
 
 async function stopServer() {
