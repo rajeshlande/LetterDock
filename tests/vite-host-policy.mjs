@@ -70,7 +70,9 @@ async function testServer(mode, port) {
     : [viteBin, 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort']
   const child = spawn(process.execPath, args, {
     cwd: projectRoot,
-    env: { ...process.env, ADDITIONAL_ALLOWED_HOSTS: additionalHost },
+    // This test checks host policy, not deployment base paths. Keep its probe
+    // at / even when CI builds the site under /LetterDock/.
+    env: { ...process.env, ADDITIONAL_ALLOWED_HOSTS: additionalHost, VITE_BASE_PATH: '/' },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   try {
