@@ -14,7 +14,7 @@ import { generateLetterPdf } from '@/lib/pdf'
 import { mergeFilenamePattern, mergeTemplatePreview } from '@/lib/merge'
 import { sanitizeFilename, downloadBase64Pdf } from '@/lib/format'
 import { addPdfToZip, downloadCombinedPdf } from '@/lib/pdfExport'
-import { fillDocxTemplate, validateDocxTemplate, DOCX_MIME } from '@/lib/docx'
+import { fillDocxTemplate, inspectDocxTemplate, validateDocxTemplate, DOCX_MIME } from '@/lib/docx'
 import { printLetterHtml } from '@/lib/print'
 import { useToasts } from '@/store'
 import LanguageChip from '@/components/LanguageChip'
@@ -152,7 +152,9 @@ export default function Generate() {
     if (!file) return
     try {
       validateDocxTemplate(file)
-      setDocxTemplate({ name: file.name, bytes: await file.arrayBuffer() })
+      const bytes = await file.arrayBuffer()
+      await inspectDocxTemplate(bytes)
+      setDocxTemplate({ name: file.name, bytes })
     } catch (error) {
       setDocxTemplate(null)
       toast('error', error instanceof Error ? error.message : String(error))

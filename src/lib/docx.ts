@@ -12,13 +12,7 @@ export function validateDocxTemplate(file: File): void {
   }
 }
 
-/** Fill a local Word template. The custom parser treats tags as literal column names; no expressions are evaluated. */
-export async function fillDocxTemplate(
-  data: ArrayBuffer,
-  row: Record<string, string>,
-  template: Template,
-  letterhead: Letterhead,
-): Promise<Uint8Array> {
+async function openDocxTemplate(data: ArrayBuffer) {
   const [{ default: Docxtemplater }, { default: PizZip }, archivePolicy] = await Promise.all([
     import('docxtemplater'), import('pizzip'), import('./spreadsheetArchive'),
   ])
@@ -31,10 +25,40 @@ export async function fillDocxTemplate(
     if (reason === archivePolicy.SPREADSHEET_ARCHIVE_TOO_COMPLEX) throw new Error('Word template ZIP is invalid or contains too many parts.')
     throw error
   }
-  const zip = new PizZip(new Uint8Array(data))
-  if (!zip.file('[Content_Types].xml') || !zip.file('word/document.xml') || zip.file('word/vbaProject.bin')) {
+  let zip: InstanceType<typeof PizZip>
+  try { zip = new PizZip(new Uint8Array(data)) }
+  catch { throw new Error('Word template is not a readable DOCX ZIP package.') }
+  const contentTypes = zip.file('[Content_Types].xml')?.asText() ?? ''
+  const documentXml = zip.file('word/document.xml')?.asText() ?? ''
+  if (!contentTypes.includes('wordprocessingml.document.main+xml') || !documentXml ||
+      Object.keys(zip.files).some(name => name.toLowerCase().endsWith('vbaproject.bin'))) {
     throw new Error('This is not a supported, macro-free DOCX template.')
   }
+  return { Docxtemplater, zip }
+}
+
+/** Validate ZIP/XML structure and placeholder syntax before the user starts a batch. */
+export async function inspectDocxTemplate(data: ArrayBuffer): Promise<void> {
+  const { Docxtemplater, zip } = await openDocxTemplate(data)
+  try {
+    const doc = new Docxtemplater(zip, {
+      delimiters: { start: '{{', end: '}}' }, paragraphLoop: true, linebreaks: true,
+      nullGetter: () => '', parser: () => ({ get: () => '' }),
+    })
+    doc.render({})
+  } catch {
+    throw new Error('Word template could not be parsed. Check its merge fields use matching {{double braces}}.')
+  }
+}
+
+/** Fill a local Word template. The custom parser treats tags as literal column names; no expressions are evaluated. */
+export async function fillDocxTemplate(
+  data: ArrayBuffer,
+  row: Record<string, string>,
+  template: Template,
+  letterhead: Letterhead,
+): Promise<Uint8Array> {
+  const { Docxtemplater, zip } = await openDocxTemplate(data)
   const lookup = (tag: string): string => {
     const key = tag.trim()
     if (key.toLowerCase() === 'today') return todayString(template.language)

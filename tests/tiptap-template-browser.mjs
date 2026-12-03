@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import PizZip from 'pizzip'
+import Docxtemplater from 'docxtemplater'
 import { createCanvas } from '@napi-rs/canvas'
 
 const origin = process.env.TEST_ORIGIN ?? 'http://127.0.0.1:4176'
@@ -119,6 +120,9 @@ try {
   const wordXml = wordZip.file('word/document.xml')?.asText() ?? ''
   assert.match(wordXml, /Greetings/)
   assert.match(wordXml, /Name/)
+  const roundTrip = new Docxtemplater(wordZip, { delimiters: { start: '{{', end: '}}' }, paragraphLoop: true, linebreaks: true, parser: tag => ({ get: () => tag.trim() === 'Name' ? 'Round-trip Name' : '' }) })
+  roundTrip.render({})
+  assert.match(roundTrip.getZip().file('word/document.xml').asText(), /Round-trip Name/)
   assert.match(wordXml, /<w:tbl>/)
   assert.ok(Object.keys(wordZip.files).some(name => name.startsWith('word/media/')), 'embedded template image is exported')
   const styledSpan = sheet.locator('span[style*="color"]').filter({ hasText: 'Greetings' }).first()
