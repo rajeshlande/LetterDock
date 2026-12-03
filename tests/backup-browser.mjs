@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 
@@ -75,6 +76,38 @@ const bad = structuredClone(backup)
 bad.data.batches[0].filename = 'tampered'
 await input.setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bad)) })
 assert.equal(await page.getByText('Valid backup ready to restore').count(), 0)
+const rejectInvalidSemantics = async (name, mutate) => {
+  const candidate = structuredClone(backup)
+  mutate(candidate.data)
+  candidate.sha256 = createHash('sha256').update(JSON.stringify(candidate.data)).digest('hex')
+  await input.setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(candidate)) })
+  await page.getByText(/Could not read backup/).last().waitFor()
+  assert.equal(await page.getByText('Valid backup ready to restore').count(), 0)
+}
+await rejectInvalidSemantics('unsupported-language.json', data => { data.templates[0].language = 'xx' })
+await rejectInvalidSemantics('unsupported-status.json', data => { data.records[0].status = 'corrupt' })
+await rejectInvalidSemantics('invalid-row-data.json', data => { data.records[0].data = '[]' })
+await rejectInvalidSemantics('invalid-pdf-data.json', data => { data.generated_pdfs[0].pdf_base64 = btoa('not a PDF') })
+await rejectInvalidSemantics('invalid-whatsapp-status.json', data => { data.whatsapp_status[0].updated_at = null })
+await rejectInvalidSemantics('invalid-signature.json', data => {
+  data.signatures.push({ id: 'bad-signature', name: 'Broken', data_uri: 'not-an-image', created_at: new Date().toISOString() })
+})
+await rejectInvalidSemantics('signature-wrong-magic.json', data => {
+  data.signatures.push({ id: 'wrong-magic', name: 'Not a PNG', data_uri: `data:image/png;base64,${btoa('not a PNG image')}`, created_at: new Date().toISOString() })
+})
+await rejectInvalidSemantics('invalid-signature-date.json', data => {
+  data.signatures.push({ id: 'bad-signature-date', name: 'Broken date', data_uri: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pKcAAAAASUVORK5CYII=', created_at: 'not-a-timestamp' })
+})
+await rejectInvalidSemantics('invalid-template-date.json', data => { data.templates[0].created_at = '2025-02-30T12:00:00.000Z' })
+await rejectInvalidSemantics('invalid-batch-date.json', data => { data.batches[0].uploaded_at = 'not-a-timestamp' })
+await rejectInvalidSemantics('invalid-record-date.json', data => { data.records[0].generated_at = 'not-a-timestamp' })
+await rejectInvalidSemantics('invalid-pdf-date.json', data => { data.generated_pdfs[0].generated_at = 'not-a-timestamp' })
+await rejectInvalidSemantics('invalid-status-date.json', data => { data.whatsapp_status[0].updated_at = 'not-a-timestamp' })
+const invalidExportDate = structuredClone(backup)
+invalidExportDate.exportedAt = 'not-a-timestamp'
+await input.setInputFiles({ name: 'invalid-export-date.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(invalidExportDate)) })
+await page.getByText(/Could not read backup/).last().waitFor()
+assert.equal(await page.getByText('Valid backup ready to restore').count(), 0)
 assert.deepEqual(errors, [])
-console.log('Backup export, checksum rejection, merge, replace, reload: PASS')
+console.log('Backup export, integrity/schema checks, merge, replace, reload: PASS')
 await browser.close()

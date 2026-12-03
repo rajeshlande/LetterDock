@@ -9,13 +9,27 @@ All notable project changes are tracked here. The format follows [Keep a Changel
 - Upload individual templates or the full template library as portable JSON packages, with imported templates saved as new copies and template HTML sanitized.
 - Export/import letterhead details, embedded logo and saved signature images; imports update letterhead details and merge signatures without removing existing ones.
 - Generate and History can export all selected letters as one combined PDF while retaining separate PDFs in ZIP archives; archive filenames are made unique to prevent duplicate names from overwriting entries.
-- Added GNU GPL-3.0-only licensing for project-owned application code, with third-party asset licensing called out separately. Replace the Rajesh Lande placeholder in `COPYRIGHT` before publishing.
+- Added GNU GPL-3.0-only licensing for project-owned application code, with Zentrix Consulting identified in `COPYRIGHT`; third-party asset licensing is called out separately.
+- Added an on-demand paginated PDF preview in the template editor so page breaks can be inspected using the same PDF generator used for downloads.
+- Added DOCX workflows: export a configured editor template to Word, or fill a macro-free `.docx` mail-merge template locally for each batch row and download the output ZIP. Tests cover split-run placeholders and generated DOCX structure. Word import now validates ZIP expansion, package type, macros and placeholder syntax immediately on selection, and exported DOCX templates are round-trip tested as merge inputs.
+- Added a production-build browser smoke runner and made the browser workflows a required GitHub Actions check before Pages deployment.
+- Shared Devanagari font files between browser previews and PDF generation instead of embedding duplicate font payloads; retained install-time offline caching and added an offline Hindi/Tiro PDF smoke test.
+- Split route pages into on-demand JavaScript chunks while keeping all routes precached for immediate offline availability; reduced the production entry chunk from 4.67 MB to about 338 KB.
+- Capped spreadsheet imports at 1,000 data rows and 100 columns during selected-sheet parsing; ZIP uploads are preflighted against declared and actual streamed expansion (64 MiB) and 2,000 entries before XLSX parsing.
 - Attributed Unslop design guidance and a scoped audit in `docs/UNSLOP_AUDIT.md`.
 
 ### Fixed
 - Generate's batch/template selection grid now uses an explicit mobile-first single-column track, preventing card content from expanding beyond the content area on narrow phones and tablets.
 
 ### Changed
+- Replaced the unpatched npm-registry SheetJS `xlsx@0.18.5` with the official `xlsx@0.20.3` tarball, vendored and integrity-locked.
+- Removed the unused direct `pdfjs-dist` dev dependency and overrode Workbox's `glob` to fixed `14.0.6`; the dependency refresh also removes the vulnerable `cross-spawn` chain. Full `npm audit` now reports zero findings.
+- GitHub Actions and npm dependency updates are checked weekly by Dependabot; CI defaults token scopes to none, enforces full-SHA action pins and least-privilege/main-only job permissions, and runs `npm audit`, installs the locked npm tree with lifecycle scripts disabled, checkout no longer persists credentials, and only `main` can deploy (including manual dispatch).
+- Removed the 250 MiB backup-import size cap as requested; very large backups can consume substantial browser memory and processing time.
+- Added a Vite dev/preview middleware guard that rejects literal-IP and unlisted Host headers while preserving localhost and configured proxy hosts; disabled CORS on both local servers and added a cross-origin regression check.
+- Full-workspace restore now validates record cell objects, template enums/ranges, row/status types, signature data and timestamps, PDF base64 headers and WhatsApp state before changing the database, and restores only the validated JSON snapshot captured at validation time. Rendered PNG/JPEG/WebP data URIs must also have strict base64 and matching raster signatures. Portable template and letterhead packages now require canonical UTC export timestamps. Backup row payloads are parsed and semantically checked once per import instead of being redundantly parsed again. The template editor's paper preview now follows A4/US Letter dimensions, configured print margins, and the PDF letterhead/footer layout more closely.
+- PGlite's runtime module and database engine now load on first database use, after the initial React render; the runtime and WASM/data assets remain in the install-time offline precache.
+- Vite dev and preview servers now bind to localhost by default and use an explicit host allowlist; remote workspace previews require an explicit bind override and only the configured proxy domains are accepted.
 - LetterDock now fills the desktop viewport; iOS/iPadOS and Android select the mobile navigation shell from platform signals, with CSS breakpoints retained as the responsive fallback.
 - Redesigned the desktop sidebar with a clearer navigation hierarchy, larger targets, and the app's purple active-state palette; mobile bottom navigation remains unchanged.
 - Reworked the web-app README with local demo screenshots, navigation, user workflow, architecture, setup/deployment instructions, privacy limits and project-specific credits.

@@ -1,12 +1,61 @@
-import { defineConfig } from 'vite'
+import { isIP } from 'node:net'
+import { defineConfig, type Plugin } from 'vite'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'node:path'
 
 const base = process.env.VITE_BASE_PATH || '/'
+const extraAllowedHosts = (process.env.ADDITIONAL_ALLOWED_HOSTS ?? '')
+  .split(',')
+  .map(host => host.trim())
+  .filter(Boolean)
+// Vite's `allowedHosts: true` disables its DNS-rebinding host check. Keep the
+// local default and allow only Arena's preview domain plus explicit additions.
+const allowedHosts = [...new Set(['.e2b.app', ...extraAllowedHosts])]
+
+function hostNameFromHeader(value: string | undefined): string | null {
+  if (!value || /[\s/@?#\\]/.test(value)) return null
+  try {
+    const url = new URL(`http://${value}`)
+    if (url.username || url.password || url.pathname !== '/' || url.search || url.hash) return null
+    const hostname = url.hostname.toLowerCase().replace(/\.$/, '').replace(/^\[|\]$/g, '')
+    return hostname && !isIP(hostname) ? hostname : null
+  } catch {
+    return null
+  }
+}
+
+function isTrustedHostHeader(value: string | undefined): boolean {
+  const hostname = hostNameFromHeader(value)
+  if (!hostname) return false
+  if (hostname === 'localhost' || hostname.endsWith('.localhost')) return true
+  return allowedHosts.some(entry => {
+    const domain = entry.replace(/^\./, '').replace(/\.$/, '').toLowerCase()
+    return hostname === domain || (entry.startsWith('.') && hostname.endsWith(`.${domain}`))
+  })
+}
+
+function rejectUntrustedHost(req: IncomingMessage, res: ServerResponse, next: (error?: unknown) => void) {
+  if (isTrustedHostHeader(req.headers.host)) return next()
+  res.statusCode = 403
+  res.setHeader('content-type', 'text/plain; charset=utf-8')
+  res.end('Forbidden host')
+}
+
+const hostHeaderGuard: Plugin = {
+  name: 'letterdock-host-header-guard',
+  configureServer(server) {
+    server.middlewares.use(rejectUntrustedHost)
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use(rejectUntrustedHost)
+  },
+}
 
 export default defineConfig({
   plugins: [
+    hostHeaderGuard,
     react(),
     VitePWA({
       registerType: 'autoUpdate',
@@ -28,9 +77,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // PGlite WASM/data, PDF libraries and embedded fonts are large, but are
+        // PGlite WASM/data, PDF libraries and font files are large, but are
         // essential for the browser-only app to actually work offline.
-        globPatterns: ['**/*.{js,css,html,wasm,data,svg,png,webmanifest,ico}'],
+        globPatterns: ['**/*.{js,css,html,wasm,data,ttf,svg,png,webmanifest,ico}'],
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
@@ -44,6 +93,6 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },
-  server: { host: '0.0.0.0', port: 5173, allowedHosts: true },
-  preview: { host: '0.0.0.0', port: 4173, allowedHosts: true },
+  server: { host: process.env.DEV_SERVER_HOST || 'localhost', port: 5173, allowedHosts, cors: false },
+  preview: { host: process.env.PREVIEW_SERVER_HOST || 'localhost', port: 4173, allowedHosts, cors: false },
 })

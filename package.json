@@ -10,7 +10,12 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:db": "node tests/whatsapp-db.mjs",
-    "verify": "npm run lint && npm run test:db && npm run build"
+    "test:browser": "node tests/browser-smoke.mjs",
+    "test:action-pins": "node tests/action-pins.mjs",
+    "test:workflow-security": "node tests/workflow-security.mjs",
+    "test:backup-snapshot": "node tests/backup-snapshot-race.mjs",
+    "verify": "npm run test:action-pins && npm run test:workflow-security && npm run test:backup-snapshot && npm run lint && npm run test:db && npm run build && npm run test:host",
+    "test:host": "node tests/vite-host-policy.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.17",
@@ -31,17 +36,21 @@
     "@tiptap/extension-underline": "^3.35.0",
     "@tiptap/react": "^3.35.0",
     "@tiptap/starter-kit": "^3.35.0",
+    "docx": "^9.16.2",
+    "docxtemplater": "^3.71.1",
+    "fflate": "^0.8.3",
     "html-to-pdfmake": "^2.6.0",
     "i18next": "^26.7.2",
     "jszip": "^3.10.2",
     "lucide-react": "^1.77.0",
     "pdf-lib": "^1.17.1",
     "pdfmake": "^0.3.15",
+    "pizzip": "^3.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^17.1.13",
     "react-router-dom": "^7.18.6",
-    "xlsx": "^0.18.5",
+    "xlsx": "file:vendor/xlsx-0.20.3.tgz",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
@@ -54,7 +63,6 @@
     "autoprefixer": "^10.7.0",
     "oxlint": "^1.90.0",
     "pdf-parse": "^2.4.5",
-    "pdfjs-dist": "^5.6.205",
     "playwright": "^1.65.1",
     "postcss": "^8.5.33",
     "tailwindcss": "^3.4.19",
@@ -63,5 +71,8 @@
     "vite-plugin-pwa": "^2.0.0",
     "workbox-build": "^7.4.1",
     "workbox-window": "^7.4.1"
+  },
+  "overrides": {
+    "glob": "14.0.6"
   }
 }

@@ -5,7 +5,14 @@ import {
   UploadCloud, FileSpreadsheet, Loader2, Table2, Columns3, CheckCircle2,
   Download, FlaskConical, ArrowRight, AlertTriangle, Eye, Trash2, ChevronUp,
 } from 'lucide-react'
-import { MAX_SPREADSHEET_BYTES, readSheetNames, parseSheet } from '@/lib/excel'
+import { MAX_SPREADSHEET_BYTES, MAX_SPREADSHEET_COLUMNS, MAX_SPREADSHEET_ROWS, readSheetNames, parseSheet } from '@/lib/excel'
+import {
+  MAX_SPREADSHEET_ARCHIVE_ENTRIES,
+  MAX_SPREADSHEET_UNCOMPRESSED_BYTES,
+  SPREADSHEET_ARCHIVE_TOO_COMPLEX,
+  SPREADSHEET_ARCHIVE_TOO_LARGE,
+  validateSpreadsheetArchive,
+} from '@/lib/spreadsheetArchive'
 import { SAMPLE_ROWS, downloadSampleExcel } from '@/lib/sample'
 import { createBatch, deleteBatch, listBatches, listRecords } from '@/db'
 import type { BatchWithStats, RecordRow } from '@/types'
@@ -25,6 +32,8 @@ export default function Upload() {
   const [sheetName, setSheetName] = useState('')
   const [columns, setColumns] = useState<string[]>([])
   const [rows, setRows] = useState<Record<string, string>[]>([])
+  const [truncatedRows, setTruncatedRows] = useState(false)
+  const [truncatedColumns, setTruncatedColumns] = useState(false)
   const [parsing, setParsing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [dragOver, setDragOver] = useState(false)
@@ -51,11 +60,15 @@ export default function Upload() {
     const parsed = parseSheet(data, sheet)
     setColumns(parsed.columns)
     setRows(parsed.rows)
+    setTruncatedRows(parsed.truncatedRows)
+    setTruncatedColumns(parsed.truncatedColumns)
     return parsed
   }, [])
 
   const handleFile = useCallback(async (file: File) => {
     setError(null)
+    setTruncatedRows(false)
+    setTruncatedColumns(false)
     if (file.size > MAX_SPREADSHEET_BYTES) {
       bufferRef.current = null
       setFileName('')
@@ -69,6 +82,7 @@ export default function Upload() {
     setParsing(true)
     try {
       const data = await file.arrayBuffer()
+      validateSpreadsheetArchive(data)
       bufferRef.current = data
       const names = readSheetNames(data)
       if (names.length === 0) throw new Error('no sheets')
@@ -81,7 +95,19 @@ export default function Upload() {
       if (parsed.rows.length === 0) setError(t('upload.noRows'))
     } catch (e) {
       console.error(e)
-      setError(t('upload.errorParse'))
+      if (e instanceof Error && e.message === SPREADSHEET_ARCHIVE_TOO_LARGE) {
+        setError(t('upload.expandedTooLarge', { max: Math.round(MAX_SPREADSHEET_UNCOMPRESSED_BYTES / 1024 / 1024) }))
+      } else if (e instanceof Error && e.message === SPREADSHEET_ARCHIVE_TOO_COMPLEX) {
+        setError(t('upload.archiveTooComplex', { max: MAX_SPREADSHEET_ARCHIVE_ENTRIES }))
+      } else {
+        setError(t('upload.errorParse'))
+      }
+      bufferRef.current = null
+      setFileName('')
+      setSheetNames([])
+      setSheetName('')
+      setColumns([])
+      setRows([])
     } finally {
       setParsing(false)
     }
@@ -242,6 +268,12 @@ export default function Upload() {
               <CheckCircle2 size={16} /> {rows.length} {t('upload.rowsDetected')}
             </div>
           </div>
+          {(truncatedRows || truncatedColumns) && (
+            <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              {truncatedRows && <p>{t('upload.rowLimit', { max: MAX_SPREADSHEET_ROWS })}</p>}
+              {truncatedColumns && <p>{t('upload.columnLimit', { max: MAX_SPREADSHEET_COLUMNS })}</p>}
+            </div>
+          )}
 
           {/* Columns */}
           <div>
