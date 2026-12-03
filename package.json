@@ -35,7 +35,7 @@
     "@tiptap/extension-typography": "^3.35.0",
     "@tiptap/extension-underline": "^3.35.0",
     "@tiptap/react": "^3.35.0",
-    "@tiptap/starter-kit": "^3.35.0",
+    "@tiptap/starter-kit": "^3.35.1",
     "docx": "^9.16.2",
     "docxtemplater": "^3.71.1",
     "fflate": "^0.8.3",
