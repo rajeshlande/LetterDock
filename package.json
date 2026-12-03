@@ -40,7 +40,7 @@
     "docxtemplater": "^3.71.1",
     "fflate": "^0.8.3",
     "html-to-pdfmake": "^2.6.0",
-    "i18next": "^26.7.2",
+    "i18next": "^27.2.10",
     "jszip": "^3.10.2",
     "lucide-react": "^1.77.0",
     "pdf-lib": "^1.17.1",
